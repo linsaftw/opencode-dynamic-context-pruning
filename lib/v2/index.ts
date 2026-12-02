@@ -36,7 +36,7 @@ import { rpc } from "./rpc"
 
 // Extension point for future model-invisible V2 reports. Never use synthetic()
 // here: its text would enter the model's context, unlike V1 ignored messages.
-export async function report(logger: Logger, text: string, sessionID?: string) {
+async function report(logger: Logger, text: string, sessionID?: string) {
     logger.debug("V2 report (display pending)", { sessionID, text })
 }
 
@@ -57,6 +57,25 @@ export async function setup(ctx: Plugin.Context) {
         return
     }
     const logger = new Logger(config.debug)
+    const notify = async (text: string, sessionID?: string) => {
+        const mode = (config as any).pruneNotification ?? (config as any).notification?.mode ?? "off"
+        if (mode === "off") {
+            logger.debug("V2 notification suppressed", { sessionID, text })
+            return
+        }
+        const tui = (ctx as any).tui
+        try {
+            if (tui?.showToast) {
+                await tui.showToast({ body: { message: text, variant: "info" } })
+                return
+            }
+        } catch (error) {
+            logger.debug("V2 toast notification failed", {
+                error: error instanceof Error ? error.message : String(error),
+            })
+        }
+        logger.info("DCP notification", { sessionID, text })
+    }
     const prompts = new PromptStore(
         logger,
         ctx.location.directory,
@@ -107,12 +126,11 @@ export async function setup(ctx: Plugin.Context) {
             prompt: async (input: {
                 path: { id: string }
                 body: { parts: Array<{ text: string }> }
-            }) =>
-                report(logger, input.body.parts.map((part) => part.text).join("\n"), input.path.id),
+            }) => notify(input.body.parts.map((part) => part.text).join("\n"), input.path.id),
         },
         tui: {
             showToast: async (input: { body: { message: string } }) =>
-                report(logger, input.body.message),
+                notify(input.body.message, undefined),
         },
     }
 
