@@ -58,7 +58,8 @@ export async function setup(ctx: Plugin.Context) {
     }
     const logger = new Logger(config.debug)
     const notify = async (text: string, sessionID?: string) => {
-        const mode = (config as any).pruneNotification ?? (config as any).notification?.mode ?? "off"
+        const mode =
+            (config as any).pruneNotification ?? (config as any).notification?.mode ?? "off"
         if (mode === "off") {
             logger.debug("V2 notification suppressed", { sessionID, text })
             return
@@ -394,7 +395,13 @@ export async function setup(ctx: Plugin.Context) {
             for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
                 if (k === "text" || k === "content" || k === "output_text" || k === "summary") {
                     out[k] = sanitizeJsonValue(v)
-                } else if (k === "output" || k === "parts" || k === "message" || k === "choices" || k === "delta") {
+                } else if (
+                    k === "output" ||
+                    k === "parts" ||
+                    k === "message" ||
+                    k === "choices" ||
+                    k === "delta"
+                ) {
                     out[k] = sanitizeJsonValue(v)
                 } else {
                     out[k] = v
@@ -437,11 +444,13 @@ export async function setup(ctx: Plugin.Context) {
                 if (!isSse && !isJson) return
                 const body = await event.response.clone().text()
                 if (!body) return
-                const next = isSse ? sanitizeSseBody(body) : (() => {
-                    const parsed = JSON.parse(body)
-                    const sanitized = sanitizeJsonValue(parsed)
-                    return JSON.stringify(sanitized)
-                })()
+                const next = isSse
+                    ? sanitizeSseBody(body)
+                    : (() => {
+                          const parsed = JSON.parse(body)
+                          const sanitized = sanitizeJsonValue(parsed)
+                          return JSON.stringify(sanitized)
+                      })()
                 if (next === body) return
                 event.response = new Response(next, {
                     status: event.response.status,
@@ -455,9 +464,12 @@ export async function setup(ctx: Plugin.Context) {
             }
         })
     } catch (error) {
-        logger.warn("DCP V2 http.response hook unavailable; continuing without transport sanitization", {
-            error: error instanceof Error ? error.message : String(error),
-        })
+        logger.warn(
+            "DCP V2 http.response hook unavailable; continuing without transport sanitization",
+            {
+                error: error instanceof Error ? error.message : String(error),
+            },
+        )
     }
 
     try {

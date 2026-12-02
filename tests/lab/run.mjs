@@ -9,10 +9,13 @@ import { run } from "./process.mjs"
 import { commands } from "./api.mjs"
 import { authentication } from "./auth.mjs"
 
-import { existsSync } from "node:fs"
-const pkg = JSON.parse(await readFile(new URL("../../package.json", import.meta.url), "utf8"))
-const artifact = `/artifacts/${pkg.name.replace("@", "").replace("/", "-")}-${pkg.version}.tgz`
-if (!existsSync(artifact)) throw new Error(`Missing artifact: ${artifact}`)
+import { existsSync, readdirSync } from "node:fs"
+const artifact = readdirSync("/artifacts")
+    .filter((name) => name.includes("opencode-dcp-") && name.endsWith(".tgz"))
+    .map((name) => `/artifacts/${name}`)
+    .sort()
+    .at(-1)
+if (!artifact || !existsSync(artifact)) throw new Error("Missing DCP artifact in /artifacts")
 await run("npm", [
     "install",
     "--prefix",

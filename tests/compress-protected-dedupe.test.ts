@@ -64,23 +64,55 @@ function taskPart(messageID: string, sessionID: string, callID: string, output: 
 function buildMessages(sessionID: string): WithParts[] {
     return [
         {
-            info: { id: "u1", role: "user", sessionID, agent: "a", model: { providerID: "p", modelID: "m" }, time: { created: 1 } } as WithParts["info"],
+            info: {
+                id: "u1",
+                role: "user",
+                sessionID,
+                agent: "a",
+                model: { providerID: "p", modelID: "m" },
+                time: { created: 1 },
+            } as WithParts["info"],
             parts: [textPart("u1", sessionID, "u1t", "start")],
         },
         {
-            info: { id: "a1", role: "assistant", sessionID, agent: "a", time: { created: 2 } } as WithParts["info"],
+            info: {
+                id: "a1",
+                role: "assistant",
+                sessionID,
+                agent: "a",
+                time: { created: 2 },
+            } as WithParts["info"],
             parts: [taskPart("a1", sessionID, "task-1", "SAME_OUTPUT")],
         },
         {
-            info: { id: "a2", role: "assistant", sessionID, agent: "a", time: { created: 3 } } as WithParts["info"],
+            info: {
+                id: "a2",
+                role: "assistant",
+                sessionID,
+                agent: "a",
+                time: { created: 3 },
+            } as WithParts["info"],
             parts: [taskPart("a2", sessionID, "task-2", "SAME_OUTPUT")],
         },
         {
-            info: { id: "u2", role: "user", sessionID, agent: "a", model: { providerID: "p", modelID: "m" }, time: { created: 4 } } as WithParts["info"],
+            info: {
+                id: "u2",
+                role: "user",
+                sessionID,
+                agent: "a",
+                model: { providerID: "p", modelID: "m" },
+                time: { created: 4 },
+            } as WithParts["info"],
             parts: [textPart("u2", sessionID, "u2t", "continue")],
         },
         {
-            info: { id: "a3", role: "assistant", sessionID, agent: "a", time: { created: 5 } } as WithParts["info"],
+            info: {
+                id: "a3",
+                role: "assistant",
+                sessionID,
+                agent: "a",
+                time: { created: 5 },
+            } as WithParts["info"],
             parts: [textPart("a3", sessionID, "a3t", "done")],
         },
     ]
@@ -93,17 +125,36 @@ test("protected task outputs dedupe across 3+ overlapping recompressions by line
     state.sessionId = sessionID
     const logger = new Logger(false)
     const tool = createCompressRangeTool({
-        client: { session: { messages: async () => ({ data: rawMessages }), get: async () => ({ data: {} }) } },
+        client: {
+            session: {
+                messages: async () => ({ data: rawMessages }),
+                get: async () => ({ data: {} }),
+            },
+        },
         state,
         logger,
         config: buildConfig(),
-        prompts: { reload() {}, getRuntimePrompts() { return { compressRange: "", compressMessage: "" } } },
+        prompts: {
+            reload() {},
+            getRuntimePrompts() {
+                return { compressRange: "", compressMessage: "" }
+            },
+        },
     } as any)
     const ctx = { ask: async () => {}, metadata: () => {}, sessionID, messageID: "cmp" }
 
-    await tool.execute({ topic: "c1", content: [{ startId: "m0001", endId: "m0003", summary: "s1" }] }, ctx)
-    await tool.execute({ topic: "c2", content: [{ startId: "b1", endId: "m0004", summary: "s2" }] }, ctx)
-    await tool.execute({ topic: "c3", content: [{ startId: "b2", endId: "m0005", summary: "s3" }] }, ctx)
+    await tool.execute(
+        { topic: "c1", content: [{ startId: "m0001", endId: "m0003", summary: "s1" }] },
+        ctx,
+    )
+    await tool.execute(
+        { topic: "c2", content: [{ startId: "b1", endId: "m0004", summary: "s2" }] },
+        ctx,
+    )
+    await tool.execute(
+        { topic: "c3", content: [{ startId: "b2", endId: "m0005", summary: "s3" }] },
+        ctx,
+    )
 
     const active = [...state.prune.messages.blocksById.values()].filter((b) => b.active)
     assert.equal(active.length, 1)

@@ -35,8 +35,7 @@ export const messageHasCompress = (message: WithParts): boolean => {
     )
 }
 
-const PLAN_MODE_RE =
-    /You are (?:NO LONGER in Plan mode\.|in Plan mode\.)/i
+const PLAN_MODE_RE = /You are (?:NO LONGER in Plan mode\.|in Plan mode\.)/i
 
 export const isPlanModeTransitionMessage = (message: WithParts): boolean => {
     if (!isMessageWithInfo(message) || message.info.role !== "user") return false

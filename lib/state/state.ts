@@ -205,7 +205,9 @@ export async function ensureSessionInitialized(
 
         state.prune.tools = loadPruneMap(persisted.prune.tools)
         state.prune.messages = loadPruneMessagesState(persisted.prune.messages)
-        state.nudges.contextLimitAnchors = new Set<string>(persisted.nudges.contextLimitAnchors || [])
+        state.nudges.contextLimitAnchors = new Set<string>(
+            persisted.nudges.contextLimitAnchors || [],
+        )
         state.nudges.turnNudgeAnchors = new Set<string>([
             ...state.nudges.turnNudgeAnchors,
             ...(persisted.nudges.turnNudgeAnchors || []),

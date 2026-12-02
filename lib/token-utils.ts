@@ -70,10 +70,7 @@ export function getCurrentTokenUsage(state: SessionState, messages: WithParts[])
         // Account for context growth since the last counted assistant message (#582).
         for (let j = i + 1; j < messages.length; j++) {
             const tail = messages[j]
-            if (
-                state.lastCompaction > 0 &&
-                tail.info.time.created < state.lastCompaction
-            ) {
+            if (state.lastCompaction > 0 && tail.info.time.created < state.lastCompaction) {
                 continue
             }
             total += countAllMessageTokens(tail)

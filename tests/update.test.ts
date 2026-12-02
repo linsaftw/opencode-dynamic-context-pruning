@@ -3,7 +3,13 @@ import { join } from "node:path"
 import { tmpdir } from "node:os"
 import test from "node:test"
 import assert from "node:assert/strict"
-import { isAutoUpdatableSpec, isLocalInstall, isOfficialPackage, isVersionNewer, updateRemoveDir } from "../lib/update"
+import {
+    isAutoUpdatableSpec,
+    isLocalInstall,
+    isOfficialPackage,
+    isVersionNewer,
+    updateRemoveDir,
+} from "../lib/update"
 
 test("isVersionNewer compares semver versions", () => {
     assert.equal(isVersionNewer("3.2.0", "3.1.9"), true)
@@ -55,8 +61,6 @@ test("updateRemoveDir skips version-locked opencode installs", async () => {
     assert.equal(await updateRemoveDir(packageDir, "@tarquinen/opencode-dcp"), undefined)
 })
 
-
-
 test("isLocalInstall detects git checkouts", async () => {
     const rootDir = await mkdtemp(join(tmpdir(), "dcp-update-git-"))
     await mkdir(join(rootDir, ".git"), { recursive: true })
@@ -75,7 +79,9 @@ test("isOfficialPackage rejects fork provenance", () => {
     assert.equal(
         isOfficialPackage({
             name: "@tarquinen/opencode-dcp",
-            repository: { url: "git+https://github.com/Tarquinen/opencode-dynamic-context-pruning.git" },
+            repository: {
+                url: "git+https://github.com/Tarquinen/opencode-dynamic-context-pruning.git",
+            },
         } as any),
         true,
     )

@@ -72,7 +72,10 @@ export class Logger {
 
     private truncateForLog(value: string): string {
         if (value.length <= Logger.MAX_LOG_CHARS) return value
-        return value.slice(0, Logger.MAX_LOG_CHARS) + `...[truncated ${value.length - Logger.MAX_LOG_CHARS} chars]`
+        return (
+            value.slice(0, Logger.MAX_LOG_CHARS) +
+            `...[truncated ${value.length - Logger.MAX_LOG_CHARS} chars]`
+        )
     }
 
     private async write(level: string, component: string, message: string, data?: any) {
