@@ -228,6 +228,11 @@ const filterCompressedRanges = (
             }
         }
 
+        if (isPlanModeTransitionMessage(msg)) {
+            result.push(msg)
+            continue
+        }
+
         // Skip messages that are in the prune list
         const pruneEntry = state.prune.messages.byMessageId.get(msgId)
         if (pruneEntry && pruneEntry.activeBlockIds.length > 0) {
