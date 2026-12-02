@@ -33,7 +33,7 @@ export DCP_CONFIG="$HOME/.config/opencode/dcp.jsonc"      # adjust if needed
 
 ## 2. Back up existing config and state
 
-Create timestamped backups before any edit. Keep backups outside the install target.
+Create timestamped backups before any edit. Keep backups outside the install target. Back up exact affected config files and original DCP references; preserve comments, permissions, and unrelated keys. Use JSONC-aware targeted edits, not destructive config replacement.
 
 ```bash
 export BACKUP_DIR="$HOME/.config/opencode/backups/dcp-$(date +%Y%m%d-%H%M%S)"
@@ -97,6 +97,8 @@ git rev-parse HEAD
 ```
 
 ## 4. Install the artifact
+
+Install the verified tarball into a persistent, version-specific path (not a temporary worktree). Keep the previous artifact available for rollback. Do not use a moving untested branch or stale cache. Verify version/SHA/checksum before activating.
 
 Install the verified tarball as a local package reference. Do not overwrite unrelated config keys.
 
