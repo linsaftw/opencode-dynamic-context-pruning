@@ -40,9 +40,7 @@ This PR packages verified DCP fixes and quality improvements from the LinsaFTW f
 
 ## Upstream issues / PRs covered
 
-| Reference                                                          | Author | Disposition | Evidence    | Notes                                                                                  |
-| ------------------------------------------------------------------ | ------ | ----------- | ----------- | -------------------------------------------------------------------------------------- |
-| _TBD: verify upstream issue/PR numbers and authors before opening_ | _TBD_  | Refs        | fork ledger | Populate with exact verified references; use `Fixes #N` only for fully verified fixes. |
+The exact reference list submitted upstream is in the PR body (`Refs:` trailers in the commit and the "Issues/PRs addressed" section). Per-item dispositions, including deferred items with reasons, live in `docs/engineering/UPSTREAM_BACKLOG.md`.
 
 ## Compatibility / migration / rollback
 
@@ -52,18 +50,22 @@ This PR packages verified DCP fixes and quality improvements from the LinsaFTW f
 
 ## Evidence
 
-- Source SHA: `8e554bd` (fork integration base for this draft; update to final upstream-contribution SHA before opening)
-- Branch: `dcp/ws-release2` (fork workstream; upstream contribution branch must exclude fork-only release/identity artifacts)
-- Targeted checks executed in this workstream:
-    - `npm run check:package` — exit 0 (build + verify:package passed; tarball entries: 251)
-    - `npm audit --audit-level=high --omit=dev` — exit 1; 0 high, 4 critical remain in peer/dev-transitive OpenCode ecosystem packages (`@opencode-ai/plugin`, `@opencode-ai/sdk`, `@opencode/util`, `cross-spawn`); not present in packed dist/runtime. tar/ws high advisories remediated via package overrides (tar 8.0.5, ws 8.23.1).
+- Source SHA: `5353ab9` integration tree; upstream contribution commit `ffccf4c` on `dcp/upstream-pr`
+- Branch: `dcp/upstream-pr` (fork-only release workflow, install docs, version bump and dependency overrides excluded)
+- Targeted checks executed on the upstream-facing branch:
+    - `npx tsc --noEmit` — exit 0
+    - `npm test` — exit 0; 142 main tests + 8 logger tests pass
+    - `npx prettier --check .` — exit 0
+    - `npx tsup` — exit 0 (build succeeds)
+    - `npm run check:package` (fork tree) — exit 0; tarball entries: 251
+    - `npm audit --audit-level=high` — exit 0 (no high or critical findings); remaining 30 findings are moderate dev-transitive packages (`@npmcli/*`, `@opentelemetry/*`, `@opencode/plugin`, `@opentui/solid`, `ip-address`). cross-spawn (GHSA-ghv9-86vm-4v8m) and tar/ws high advisories are pinned via fork overrides, which are not part of the upstream-facing commit.
 - Scoped non-live validation: V1+V2 mock lab and consolidated gates reported green in fork validation; include exact commands/logs before opening upstream PR.
 - Performance: no new performance claim in this draft; include before/after metrics if measured.
 
 ## Known limitations / external blockers
 
-- Remaining `npm audit --audit-level=high` critical findings are peer/dev-transitive in OpenCode ecosystem dependencies; they are not shipped in the packed DCP runtime artifact. Upstream dependency updates or advisory review required for a clean audit.
-- Upstream issue/PR reference table must be verified against live GitHub state before submission.
+- `npm audit` on a fresh upstream checkout still reports moderate dev-transitive findings in the OpenCode tooling tree (`@npmcli/*`, `@opentelemetry/*`, `@opencode/plugin`, `@opentui/solid`, `ip-address`, `gcp-metadata`). They come from dev/peer tooling rather than the packed runtime, and clearing them needs upstream dependency updates.
+- Deferred backlog items (for example #647 tool-call ID reuse, #693 compaction-state semantics, #649 hot-path refactor) are documented with reasons in the ledger rather than silently dropped.
 
 ## Fork ledger
 
