@@ -9,7 +9,7 @@ import { run } from "./process.mjs"
 import { commands } from "./api.mjs"
 import { authentication } from "./auth.mjs"
 
-import { existsSync, readdirSync } from "node:fs"
+import { existsSync, readdirSync, symlinkSync, mkdirSync as mkd } from "node:fs"
 const artifact = readdirSync("/artifacts")
     .filter((name) => name.includes("opencode-dcp-") && name.endsWith(".tgz"))
     .map((name) => `/artifacts/${name}`)
@@ -94,6 +94,14 @@ try {
             await writeFile(join(config, "opencode.json"), JSON.stringify(settings))
             if (version === "v1") {
                 await writeFile(join(config, "tui.json"), JSON.stringify({ plugin: [dcp] }))
+                // Preinstall provider to avoid runtime npm install hang in isolated lab.
+                const nm = join(config, "node_modules")
+                mkd(nm, { recursive: true })
+                for (const entry of readdirSync("/opt/v1/node_modules")) {
+                    const target = join(nm, entry)
+                    if (existsSync(target)) continue
+                    try { symlinkSync(join("/opt/v1/node_modules", entry), target) } catch {}
+                }
             }
             await writeFile(
                 join(config, "dcp.json"),
