@@ -1,52 +1,131 @@
 name: Release
 
 on:
-  push:
-    tags:
-      - "v*.*.*"
+    push:
+        tags:
+            - "v[0-9]+.[0-9]+.[0-9]+*"
 
 permissions:
-  contents: write
+    contents: read
 
 concurrency:
-  group: release-${{ github.ref }}
-  cancel-in-progress: false
+    group: release-${{ github.ref }}
+    cancel-in-progress: false
 
 jobs:
-  release:
-    name: Create GitHub Release
-    if: github.repository != 'Tarquinen/opencode-dynamic-context-pruning'
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
+    release:
+        name: Create GitHub Release
+        # Fork-only: do not run in upstream repository.
+        if: github.repository != 'Tarquinen/opencode-dynamic-context-pruning'
+        runs-on: ubuntu-latest
+        permissions:
+            contents: write
+        steps:
+            - name: Checkout code
+              uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+              with:
+                  fetch-depth: 0
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: "20"
-          cache: "npm"
+            - name: Validate release tag
+              shell: bash
+              run: |
+                  set -euo pipefail
+                  TAG="${GITHUB_REF_NAME}"
+                  SHA="$(git rev-parse HEAD)"
+                  if [[ ! "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+([-.+][0-9A-Za-z.-]+)?$ ]]; then
+                    echo "Invalid release tag: $TAG"
+                    exit 1
+                  fi
+                  if ! git rev-parse -q --verify "refs/tags/${TAG}" >/dev/null; then
+                    echo "Tag ref missing: refs/tags/${TAG}"
+                    exit 1
+                  fi
+                  TAG_OBJ="$(git rev-parse "${TAG}^{tag}" 2>/dev/null || true)"
+                  TAG_COMMIT="$(git rev-list -n 1 "${TAG}")"
+                  if [ "$TAG_COMMIT" != "$SHA" ]; then
+                    echo "Tagged commit $TAG_COMMIT does not match checked out SHA $SHA"
+                    exit 1
+                  fi
+                  PKG_VERSION="$(node -p "require('./package.json').version")"
+                  EXPECTED_VERSION="${TAG#v}"
+                  if [ "$PKG_VERSION" != "$EXPECTED_VERSION" ]; then
+                    echo "package.json version $PKG_VERSION does not match tag $TAG"
+                    exit 1
+                  fi
+                  echo "RELEASE_TAG=$TAG" >> "$GITHUB_ENV"
+                  echo "RELEASE_SHA=$SHA" >> "$GITHUB_ENV"
+                  echo "RELEASE_VERSION=$PKG_VERSION" >> "$GITHUB_ENV"
+                  if [ -n "$TAG_OBJ" ]; then
+                    echo "Validated annotated tag $TAG -> $SHA"
+                  else
+                    echo "Validated lightweight tag $TAG -> $SHA"
+                  fi
 
-      - name: Install dependencies
-        run: npm ci --legacy-peer-deps
+            - name: Setup Node.js
+              uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+              with:
+                  node-version: "20"
+                  cache: "npm"
 
-      - name: Format check
-        run: npm run format:check
+            - name: Install dependencies
+              run: npm ci --legacy-peer-deps
 
-      - name: Type check
-        run: npm run typecheck
+            - name: Format check
+              run: npm run format:check
 
-      - name: Build
-        run: npm run build
+            - name: Type check
+              run: npm run typecheck
 
-      - name: Test
-        run: npm test
+            - name: Build
+              run: npm run build
 
-      - name: Verify package
-        run: npm run verify:package
+            - name: Test
+              run: npm test
 
-      - name: Create GitHub Release
-        uses: softprops/action-gh-release@v2
-        with:
-          generate_release_notes: true
-          make_latest: true
+            - name: Verify package
+              run: npm run verify:package
+
+            - name: Pack artifact
+              shell: bash
+              run: |
+                  set -euo pipefail
+                  TARBALL="$(npm pack --json | node -e 'const fs=require("fs"); const d=JSON.parse(fs.readFileSync(0,"utf8")); process.stdout.write(d[0].filename)')"
+                  sha256sum "$TARBALL" > "${TARBALL}.sha256"
+                  echo "RELEASE_TARBALL=$TARBALL" >> "$GITHUB_ENV"
+                  echo "RELEASE_CHECKSUM=${TARBALL}.sha256" >> "$GITHUB_ENV"
+
+            - name: Verify checksum
+              run: sha256sum -c "${RELEASE_TARBALL}.sha256"
+
+            - name: Create GitHub Release
+              uses: softprops/action-gh-release@da05d552573ad5aba039eaac05058a918a7bf631 # v2.2.2
+              with:
+                  name: ${{ env.RELEASE_TAG }}
+                  tag_name: ${{ env.RELEASE_TAG }}
+                  generate_release_notes: true
+                  make_latest: true
+                  fail_on_unmatched_files: true
+                  files: |
+                      ${{ env.RELEASE_TARBALL }}
+                      ${{ env.RELEASE_CHECKSUM }}
+                  body: |
+                      ## DCP Fork Release
+
+                      - Source SHA: `${{ env.RELEASE_SHA }}`
+                      - Version: `${{ env.RELEASE_VERSION }}`
+                      - Package: `${{ env.RELEASE_TARBALL }}`
+
+                      ### Verification
+
+                      ```bash
+                      sha256sum -c ${{ env.RELEASE_CHECKSUM }}
+                      ```
+
+                      ### Installation
+
+                      See `docs/engineering/INSTALL.md` for verified install, smoke test, and rollback instructions. Install from this release tarball or a locally packed verified artifact; do not publish to upstream npm.
+
+                      ### Notes
+
+                      - Fork release workflow; not published to upstream npm.
+                      - Includes AGPL-3.0-or-later license and source attribution in repository/tag.
