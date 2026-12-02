@@ -119,9 +119,9 @@ In `opencode.json`/`opencode.jsonc`, add the installed package **directory** to 
 
 ```jsonc
 {
-  "plugins": [
-    "file:///home/<user>/.local/share/opencode-dcp/install/node_modules/@tarquinen/opencode-dcp"
-  ]
+    "plugins": [
+        "file:///home/<user>/.local/share/opencode-dcp/install/node_modules/@tarquinen/opencode-dcp",
+    ],
 }
 ```
 
