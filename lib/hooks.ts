@@ -36,7 +36,7 @@ import {
 } from "./commands"
 import { type HostPermissionSnapshot } from "./host-permissions"
 import { compressPermission, syncCompressPermissionState } from "./compress-permission"
-import { checkSession, ensureSessionInitialized, saveSessionState, syncToolCache } from "./state"
+import { checkSession, deleteSessionState, ensureSessionInitialized, saveSessionState, syncToolCache } from "./state"
 import { cacheSystemPromptTokens } from "./ui/utils"
 import { getModelInfo } from "./messages/inject/utils"
 import { getLastUserMessage } from "./messages/query"
@@ -356,6 +356,14 @@ export function createEventHandler(getState: (sessionId?: string) => SessionStat
                     Number.isFinite(input.event.properties.time)
                   ? input.event.properties.time
                   : undefined
+
+        if (input.event.type === "session.deleted") {
+            const sessionId = input.event.properties?.info?.id
+            if (typeof sessionId === "string" && sessionId.length > 0) {
+                await deleteSessionState(sessionId).catch(() => {})
+            }
+            return
+        }
 
         if (input.event.type !== "message.part.updated") {
             return
