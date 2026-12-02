@@ -197,7 +197,7 @@ export async function setup(ctx: Plugin.Context) {
         for (const model of editor.list())
             limits.set(`${model.providerID}/${model.id}`, model.limit.context)
     })
-    for (const kind of ["context", "compaction"] as const)
+    for (const kind of ["context", "compaction", "generate"] as const)
         await ctx.session.hook(kind, (event) =>
             serial(event.sessionID, async () => {
                 const { state, entries, session, messages } = await load(
@@ -234,36 +234,40 @@ export async function setup(ctx: Plugin.Context) {
                 )
                 const priorities = buildPriorityMap(config, state, view.messages)
                 prompts.reload()
-                injectCompressNudges(
-                    state,
-                    config,
-                    logger,
-                    view.messages,
-                    prompts.getRuntimePrompts(),
-                    priorities,
-                    kind === "context",
-                )
-                injectMessageIds(state, config, view.messages, priorities)
-                applyPendingManualTrigger(state, view.messages, logger)
+                if (kind !== "generate") {
+                    injectCompressNudges(
+                        state,
+                        config,
+                        logger,
+                        view.messages,
+                        prompts.getRuntimePrompts(),
+                        priorities,
+                        kind === "context",
+                    )
+                    injectMessageIds(state, config, view.messages, priorities)
+                    applyPendingManualTrigger(state, view.messages, logger)
+                }
                 event.messages = view.restore()
-                const system = { system: event.system.map((part) => part.text) }
-                await createSystemPromptHandler(
-                    state,
-                    logger,
-                    config,
-                    prompts,
-                )(
-                    {
-                        sessionID: event.sessionID,
-                        model: { limit: { context: state.modelContextLimit ?? 0 } },
-                    },
-                    system,
-                )
-                event.system = system.system.map((text, index) => ({
-                    ...event.system[index],
-                    type: "text",
-                    text,
-                }))
+                if (kind !== "generate") {
+                    const system = { system: event.system.map((part) => part.text) }
+                    await createSystemPromptHandler(
+                        state,
+                        logger,
+                        config,
+                        prompts,
+                    )(
+                        {
+                            sessionID: event.sessionID,
+                            model: { limit: { context: state.modelContextLimit ?? 0 } },
+                        },
+                        system,
+                    )
+                    event.system = system.system.map((text, index) => ({
+                        ...event.system[index],
+                        type: "text",
+                        text,
+                    }))
+                }
                 await logger.saveContext(event.sessionID, view.messages)
             }),
         )
