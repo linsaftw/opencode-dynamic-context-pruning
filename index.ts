@@ -43,6 +43,14 @@ const server: Plugin = (async (ctx) => {
         activeSessionId = id
         return sessionState
     }
+    // Deleted sessions must not keep their blocks/summaries alive in a
+    // long-lived process. A later getState for the same id starts fresh.
+    const forgetSession = (sessionId: string): void => {
+        states.delete(sessionId)
+        if (activeSessionId === sessionId) {
+            activeSessionId = null
+        }
+    }
     const state = new Proxy({} as SessionState, {
         get(_target, prop) {
             return (getState() as any)[prop]
@@ -103,7 +111,7 @@ const server: Plugin = (async (ctx) => {
             ctx.directory,
             hostPermissions,
         ),
-        event: createEventHandler(getState, logger),
+        event: createEventHandler(getState, logger, { onSessionDeleted: forgetSession }),
         tool: {
             ...(config.compress.permission !== "deny" && {
                 compress:

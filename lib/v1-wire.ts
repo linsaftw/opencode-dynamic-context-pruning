@@ -5,10 +5,25 @@ type StateGetter = (sessionId?: string) => SessionState
 function isLlmRequest(url: string, body: any): boolean {
     if (!body || typeof body !== "object") return false
     if (!Array.isArray(body.input) && !Array.isArray(body.messages)) return false
-    if (typeof body.model !== "string" && typeof body.model !== "object") return false
-    // avoid opencode server API
-    if (url.includes("/api/session") || url.includes("/api/rpc")) return false
+    if (typeof body.model !== "string" && (typeof body.model !== "object" || body.model === null))
+        return false
+    // OpenCode server API endpoints also accept JSON POST bodies (some carrying
+    // `messages`); never rewrite them.
+    if (url.includes("/api/")) return false
     return true
+}
+
+// Sessions whose request was already transformed by the host hook. The wire
+// fallback only exists for host versions that skip the hook; running both would
+// inject ids/prune twice on the same conversation. Weak so it holds no state.
+const hookHandledStates = new WeakSet<object>()
+
+export function markTransformHandled(state: SessionState): void {
+    hookHandledStates.add(state)
+}
+
+export function isWireTransformNeeded(state: SessionState): boolean {
+    return !hookHandledStates.has(state)
 }
 
 function injectIdsIntoResponsesInput(
@@ -18,9 +33,10 @@ function injectIdsIntoResponsesInput(
 ): void {
     let idx = 0
     for (const item of input) {
-        if (!item || typeof item !== "object") continue
-        if (item.role !== "user") continue
+        if (!isRefCountedItem(item)) continue
+        if (isIgnoredItem(item, "input_text")) continue
         const ref = nextRef(state, ++idx)
+        if (item.role !== "user") continue
         const tag = idFormat === "compact" ? `@${idx}@` : `<dcp-message-id>${ref}</dcp-message-id>`
         if (typeof item.content === "string") {
             if (!item.content.includes(tag)) item.content = tag + "\n" + item.content
@@ -42,9 +58,10 @@ function injectIdsIntoChatMessages(
 ): void {
     let idx = 0
     for (const msg of messages) {
-        if (!msg || typeof msg !== "object") continue
-        if (msg.role !== "user") continue
+        if (!isRefCountedItem(msg)) continue
+        if (isIgnoredItem(msg, "text")) continue
         const ref = nextRef(state, ++idx)
+        if (msg.role !== "user") continue
         const tag = idFormat === "compact" ? `@${idx}@` : `<dcp-message-id>${ref}</dcp-message-id>`
         if (typeof msg.content === "string") {
             if (!msg.content.includes(tag)) msg.content = tag + "\n" + msg.content
@@ -73,6 +90,34 @@ function refIndex(ref: string): number {
     return -1
 }
 
+const PLAN_MODE_RE =
+    /<system-update>[\s\S]*?\bYou are (?:NO LONGER )?in Plan mode\.[\s\S]*?<\/system-update>/i
+
+function itemText(item: any, textPartType: string): string {
+    if (typeof item?.content === "string") return item.content
+    if (!Array.isArray(item?.content)) return ""
+    const part = item.content.find(
+        (c: any) => c?.type === textPartType && typeof c.text === "string",
+    )
+    return part?.text ?? ""
+}
+
+// DCP refs are assigned to every conversation message in order (user and
+// assistant), not just user turns. Counting only users shifts later refs, so a
+// compressed range would remove the wrong message. Responses function-call/
+// function-call-output items have no conversation role and must not count.
+function isRefCountedItem(item: any): boolean {
+    if (!item || typeof item !== "object") return false
+    if (item.role !== "user" && item.role !== "assistant") return false
+    if (typeof item.type === "string" && item.type !== "message") return false
+    return true
+}
+
+// Plan-mode transition messages are ignored by the host and receive no ref.
+function isIgnoredItem(item: any, textPartType: string): boolean {
+    return item?.role === "user" && PLAN_MODE_RE.test(itemText(item, textPartType))
+}
+
 function isCompressedRef(ref: string, blocks: any[]): boolean {
     const idx = refIndex(ref)
     for (const b of blocks) {
@@ -91,19 +136,14 @@ function applyCompressionToResponsesInput(input: any[], state: SessionState): vo
     const activeBlocks = [...state.prune.messages.blocksById.values()].filter((b: any) => b.active)
     if (activeBlocks.length === 0) return
     const summaries = activeBlocks.map((b: any) => b.summary).filter(Boolean)
-    let userIdx = 0
     const removeIndices = new Set<number>()
+    let idx = 0
     for (let i = 0; i < input.length; i++) {
         const item = input[i]
-        if (!item || typeof item !== "object") continue
-        if (item.role === "user") {
-            userIdx++
-            const ref =
-                state.idFormat === "compact"
-                    ? `@${userIdx}@`
-                    : `m${String(userIdx).padStart(4, "0")}`
-            if (isCompressedRef(ref, activeBlocks)) removeIndices.add(i)
-        }
+        if (!isRefCountedItem(item)) continue
+        if (isIgnoredItem(item, "input_text")) continue
+        idx++
+        if (isCompressedRef(nextRef(state, idx), activeBlocks)) removeIndices.add(i)
     }
     if (removeIndices.size === 0) return
     const filtered = input.filter((_, i) => !removeIndices.has(i))
@@ -141,13 +181,15 @@ export function installV1WireTransform(getState: StateGetter): void {
                 }
                 if (body && isLlmRequest(url, body)) {
                     const state = getState()
-                    if (Array.isArray(body.input)) {
-                        injectIdsIntoResponsesInput(body.input, state.idFormat, state)
-                        applyCompressionToResponsesInput(body.input, state)
-                    } else if (Array.isArray(body.messages)) {
-                        injectIdsIntoChatMessages(body.messages, state.idFormat, state)
+                    if (isWireTransformNeeded(state)) {
+                        if (Array.isArray(body.input)) {
+                            injectIdsIntoResponsesInput(body.input, state.idFormat, state)
+                            applyCompressionToResponsesInput(body.input, state)
+                        } else if (Array.isArray(body.messages)) {
+                            injectIdsIntoChatMessages(body.messages, state.idFormat, state)
+                        }
+                        init = { ...init, body: JSON.stringify(body) }
                     }
-                    init = { ...init, body: JSON.stringify(body) }
                 }
             }
         } catch {}

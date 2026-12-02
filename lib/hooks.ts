@@ -43,6 +43,7 @@ import {
     saveSessionState,
     syncToolCache,
 } from "./state"
+import { markTransformHandled } from "./v1-wire"
 import { cacheSystemPromptTokens } from "./ui/utils"
 import { getModelInfo } from "./messages/inject/utils"
 import { getLastUserMessage } from "./messages/query"
@@ -209,6 +210,7 @@ export function createChatMessageTransformHandler(
             compressionPriorities,
         )
         injectMessageIds(state, config, output.messages, compressionPriorities)
+        markTransformHandled(state)
         applyPendingManualTrigger(state, output.messages, logger)
         stripStaleMetadata(output.messages)
 
@@ -353,7 +355,17 @@ export function createTextCompleteHandler() {
     }
 }
 
-export function createEventHandler(getState: (sessionId?: string) => SessionState, logger: Logger) {
+export interface SessionLifecycleHooks {
+    // Drops the in-memory state for a deleted session so long-lived processes do
+    // not retain summaries and blocks forever.
+    onSessionDeleted?: (sessionId: string) => void
+}
+
+export function createEventHandler(
+    getState: (sessionId?: string) => SessionState,
+    logger: Logger,
+    lifecycle: SessionLifecycleHooks = {},
+) {
     return async (input: { event: any }) => {
         const eventTime =
             typeof input.event?.time === "number" && Number.isFinite(input.event.time)
@@ -366,6 +378,7 @@ export function createEventHandler(getState: (sessionId?: string) => SessionStat
         if (input.event.type === "session.deleted") {
             const sessionId = input.event.properties?.info?.id
             if (typeof sessionId === "string" && sessionId.length > 0) {
+                lifecycle.onSessionDeleted?.(sessionId)
                 await deleteSessionState(sessionId).catch(() => {})
             }
             return
