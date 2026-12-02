@@ -56,7 +56,7 @@ function isInternalAgentCall(systemPrompts: string[]): boolean {
 }
 
 export function createSystemPromptHandler(
-    state: SessionState,
+    getState: (sessionId?: string) => SessionState,
     logger: Logger,
     config: PluginConfig,
     prompts: PromptStore,
@@ -65,6 +65,7 @@ export function createSystemPromptHandler(
         input: { sessionID?: string; model: { limit: { context: number } } },
         output: { system: string[] },
     ) => {
+        const state = getState(input.sessionID)
         if (input.model?.limit?.context) {
             state.modelContextLimit = input.model.limit.context
             logger.debug("Cached model context limit", { limit: state.modelContextLimit })
@@ -110,7 +111,7 @@ export function createSystemPromptHandler(
 
 export function createChatMessageTransformHandler(
     client: any,
-    state: SessionState,
+    getState: (sessionId?: string) => SessionState,
     logger: Logger,
     config: PluginConfig,
     prompts: PromptStore,
@@ -139,6 +140,9 @@ export function createChatMessageTransformHandler(
             })
         }
 
+        const lastUser = getLastUserMessage(messages)
+        const sessionId = (lastUser?.info as any)?.sessionID as string | undefined
+        const state = getState(sessionId)
         await checkSession(client, state, logger, output.messages, config.manualMode.enabled)
 
         syncCompressPermissionState(state, config, hostPermissions, output.messages)
@@ -149,11 +153,11 @@ export function createChatMessageTransformHandler(
 
         stripHallucinations(output.messages)
         cacheSystemPromptTokens(state, output.messages)
-        assignMessageRefs(state, output.messages)
         syncCompressionBlocks(state, logger, output.messages)
         syncToolCache(state, config, logger, output.messages)
         buildToolIdList(state, output.messages)
         prune(state, logger, config, output.messages)
+        assignMessageRefs(state, output.messages)
         await injectExtendedSubAgentResults(
             client,
             state,
@@ -183,7 +187,7 @@ export function createChatMessageTransformHandler(
 
 export function createCommandExecuteHandler(
     client: any,
-    state: SessionState,
+    getState: (sessionId?: string) => SessionState,
     logger: Logger,
     config: PluginConfig,
     workingDirectory: string,
@@ -198,6 +202,7 @@ export function createCommandExecuteHandler(
         }
 
         if (input.command === "dcp" || input.command === "dcp-compress") {
+            const state = getState(input.sessionID)
             const messagesResponse = await client.session.messages({
                 path: { id: input.sessionID },
             })
@@ -315,7 +320,10 @@ export function createTextCompleteHandler() {
     }
 }
 
-export function createEventHandler(state: SessionState, logger: Logger) {
+export function createEventHandler(
+    getState: (sessionId?: string) => SessionState,
+    logger: Logger,
+) {
     return async (input: { event: any }) => {
         const eventTime =
             typeof input.event?.time === "number" && Number.isFinite(input.event.time)
@@ -333,6 +341,10 @@ export function createEventHandler(state: SessionState, logger: Logger) {
         if (part?.type !== "tool" || part.tool !== "compress") {
             return
         }
+
+        const state = getState(
+            typeof part.sessionID === "string" ? part.sessionID : undefined,
+        )
 
         if (part.state.status === "pending") {
             if (typeof part.callID !== "string" || typeof part.messageID !== "string") {

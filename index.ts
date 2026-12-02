@@ -28,7 +28,27 @@ const server: Plugin = (async (ctx) => {
     }
 
     const logger = new Logger(config.debug)
-    const state = createSessionState()
+    const states = new Map<string, SessionState>()
+    let activeSessionId: string | null = null
+    const getState = (sessionId?: string): SessionState => {
+        const id = sessionId ?? activeSessionId ?? "__default__"
+        let sessionState = states.get(id)
+        if (!sessionState) {
+            sessionState = createSessionState()
+            states.set(id, sessionState)
+        }
+        activeSessionId = id
+        return sessionState
+    }
+    const state = new Proxy({} as SessionState, {
+        get(_target, prop) {
+            return (getState() as any)[prop]
+        },
+        set(_target, prop, value) {
+            ;(getState() as any)[prop] = value
+            return true
+        },
+    })
     const prompts = new PromptStore(logger, ctx.directory, config.experimental.customPrompts)
     const hostPermissions: HostPermissionSnapshot = {
         global: undefined,
@@ -56,14 +76,14 @@ const server: Plugin = (async (ctx) => {
 
     return {
         "experimental.chat.system.transform": createSystemPromptHandler(
-            state,
+            getState,
             logger,
             config,
             prompts,
         ),
         "experimental.chat.messages.transform": createChatMessageTransformHandler(
             ctx.client,
-            state,
+            getState,
             logger,
             config,
             prompts,
@@ -72,13 +92,13 @@ const server: Plugin = (async (ctx) => {
         "experimental.text.complete": createTextCompleteHandler(),
         "command.execute.before": createCommandExecuteHandler(
             ctx.client,
-            state,
+            getState,
             logger,
             config,
             ctx.directory,
             hostPermissions,
         ),
-        event: createEventHandler(state, logger),
+        event: createEventHandler(getState, logger),
         tool: {
             ...(config.compress.permission !== "deny" && {
                 compress:

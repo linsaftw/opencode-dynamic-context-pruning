@@ -201,12 +201,12 @@ export async function setup(ctx: Plugin.Context) {
                     model: event.model,
                 })
                 stripHallucinations(view.messages, state.idFormat)
-                assignMessageRefs(state, view.messages)
                 // Compaction may select only a prefix; block origins can be in the retained tail.
                 syncCompressionBlocks(state, logger, messages)
                 syncToolCache(state, config, logger, view.messages)
                 buildToolIdList(state, view.messages)
                 prune(state, logger, config, view.messages, view.summaryBase)
+                assignMessageRefs(state, view.messages)
                 await injectExtendedSubAgentResults(
                     client,
                     state,
