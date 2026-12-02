@@ -3,7 +3,7 @@ import type { Logger } from "../logger"
 import type { PluginConfig } from "../config"
 import { isMessageCompacted } from "../state/utils"
 import { createSyntheticUserMessage, replaceBlockIdsWithBlocked } from "./utils"
-import { getLastUserMessage } from "./query"
+import { getLastUserMessage, isPlanModeTransitionMessage } from "./query"
 import type { UserMessage } from "@opencode-ai/sdk/v2"
 import { formatBlockRef } from "../message-ids"
 
@@ -231,7 +231,9 @@ const filterCompressedRanges = (
         // Skip messages that are in the prune list
         const pruneEntry = state.prune.messages.byMessageId.get(msgId)
         if (pruneEntry && pruneEntry.activeBlockIds.length > 0) {
-            continue
+            if (!isPlanModeTransitionMessage(msg)) {
+                continue
+            }
         }
 
         // Normal message, include it

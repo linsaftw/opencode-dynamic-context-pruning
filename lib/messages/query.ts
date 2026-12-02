@@ -35,12 +35,31 @@ export const messageHasCompress = (message: WithParts): boolean => {
     )
 }
 
+const PLAN_MODE_RE =
+    /You are (?:NO LONGER in Plan mode\.|in Plan mode\.)/i
+
+export const isPlanModeTransitionMessage = (message: WithParts): boolean => {
+    if (!isMessageWithInfo(message) || message.info.role !== "user") return false
+    const parts = Array.isArray(message.parts) ? message.parts : []
+    return parts.some(
+        (part) =>
+            part.type === "text" &&
+            typeof (part as any).text === "string" &&
+            /<system-update>/i.test((part as any).text) &&
+            PLAN_MODE_RE.test((part as any).text),
+    )
+}
+
 export const isIgnoredUserMessage = (message: WithParts): boolean => {
     if (!isMessageWithInfo(message)) {
         return false
     }
 
     if (message.info.role !== "user") {
+        return false
+    }
+
+    if (isPlanModeTransitionMessage(message)) {
         return false
     }
 

@@ -239,6 +239,9 @@ export function loadPruneMessagesState(
                 directToolIds: toStringArray(block.directToolIds),
                 effectiveMessageIds: toStringArray(block.effectiveMessageIds),
                 effectiveToolIds: toStringArray(block.effectiveToolIds),
+                protectedToolCallIds: toStringArray(
+                    (block as { protectedToolCallIds?: unknown }).protectedToolCallIds,
+                ),
                 createdAt: typeof block.createdAt === "number" ? block.createdAt : 0,
                 deactivatedAt:
                     typeof block.deactivatedAt === "number" ? block.deactivatedAt : undefined,
