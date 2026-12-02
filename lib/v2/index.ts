@@ -383,17 +383,43 @@ export async function setup(ctx: Plugin.Context) {
         return value
     }
 
+    const sanitizeSseBody = (body: string): string => {
+        let changed = false
+        const next = body
+            .split("\n")
+            .map((line) => {
+                if (!line.startsWith("data:")) return line
+                const payload = line.slice(5).trimStart()
+                if (!payload || payload === "[DONE]") return line
+                try {
+                    const parsed = JSON.parse(payload)
+                    const sanitized = sanitizeJsonValue(parsed)
+                    const serialized = JSON.stringify(sanitized)
+                    if (serialized === payload) return line
+                    changed = true
+                    return `data: ${serialized}`
+                } catch {
+                    return line
+                }
+            })
+            .join("\n")
+        return changed ? next : body
+    }
+
     try {
         await ctx.session.hook("http.response", async (event) => {
             try {
                 const contentType = event.response.headers.get("content-type") || ""
-                if (!contentType.includes("json")) return
-                if (contentType.includes("event-stream")) return
+                const isSse = contentType.includes("event-stream")
+                const isJson = contentType.includes("json")
+                if (!isSse && !isJson) return
                 const body = await event.response.clone().text()
                 if (!body) return
-                const parsed = JSON.parse(body)
-                const sanitized = sanitizeJsonValue(parsed)
-                const next = JSON.stringify(sanitized)
+                const next = isSse ? sanitizeSseBody(body) : (() => {
+                    const parsed = JSON.parse(body)
+                    const sanitized = sanitizeJsonValue(parsed)
+                    return JSON.stringify(sanitized)
+                })()
                 if (next === body) return
                 event.response = new Response(next, {
                     status: event.response.status,
