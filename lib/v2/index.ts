@@ -24,6 +24,7 @@ import {
     injectExtendedSubAgentResults,
     prune,
     stripHallucinations,
+    stripHallucinationsFromString,
     syncCompressionBlocks,
 } from "../messages"
 import { countTokens } from "../token-utils"
@@ -361,6 +362,56 @@ export async function setup(ctx: Plugin.Context) {
                     },
                 })
         })
+    const sanitizeResponseText = (text: string): string => stripHallucinationsFromString(text)
+
+    const sanitizeJsonValue = (value: unknown): unknown => {
+        if (typeof value === "string") return sanitizeResponseText(value)
+        if (Array.isArray(value)) return value.map(sanitizeJsonValue)
+        if (value && typeof value === "object") {
+            const out: Record<string, unknown> = {}
+            for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+                if (k === "text" || k === "content" || k === "output_text" || k === "summary") {
+                    out[k] = sanitizeJsonValue(v)
+                } else if (k === "output" || k === "parts" || k === "message" || k === "choices" || k === "delta") {
+                    out[k] = sanitizeJsonValue(v)
+                } else {
+                    out[k] = v
+                }
+            }
+            return out
+        }
+        return value
+    }
+
+    try {
+        await ctx.session.hook("http.response", async (event) => {
+            try {
+                const contentType = event.response.headers.get("content-type") || ""
+                if (!contentType.includes("json")) return
+                if (contentType.includes("event-stream")) return
+                const body = await event.response.clone().text()
+                if (!body) return
+                const parsed = JSON.parse(body)
+                const sanitized = sanitizeJsonValue(parsed)
+                const next = JSON.stringify(sanitized)
+                if (next === body) return
+                event.response = new Response(next, {
+                    status: event.response.status,
+                    statusText: event.response.statusText,
+                    headers: event.response.headers,
+                })
+            } catch (error) {
+                logger.debug("DCP V2 response sanitization skipped", {
+                    error: error instanceof Error ? error.message : String(error),
+                })
+            }
+        })
+    } catch (error) {
+        logger.warn("DCP V2 http.response hook unavailable; continuing without transport sanitization", {
+            error: error instanceof Error ? error.message : String(error),
+        })
+    }
+
     try {
         await ctx.rpc.register(rpc, {
             status: async () => ({ enabled: config.commands.enabled }),
