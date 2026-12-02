@@ -314,6 +314,17 @@ export async function saveManualModeSetting(
     await writePersistedSessionState(sessionId, state, logger)
 }
 
+export async function deleteSessionState(sessionId: string): Promise<void> {
+    const filePath = getSessionFilePath(sessionId)
+    try {
+        await fs.unlink(filePath)
+    } catch (error: any) {
+        if (error?.code !== "ENOENT") {
+            throw error
+        }
+    }
+}
+
 export interface AggregatedStats {
     totalTokens: number
     totalTools: number
