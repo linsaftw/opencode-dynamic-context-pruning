@@ -3,9 +3,10 @@
 // constants (storage dir, config dir) resolve inside a temp sandbox instead of
 // the user's home. Individual tests may still override these values.
 import { mkdirSync } from "node:fs"
+import { tmpdir } from "node:os"
 import { join } from "node:path"
 
-const root = join(process.env.DCP_TEST_HOME || "/tmp/opencode/dcp-test-home", String(process.pid))
+const root = join(process.env.DCP_TEST_HOME || tmpdir(), "dcp-test-home")
 mkdirSync(join(root, "data"), { recursive: true })
 mkdirSync(join(root, "config"), { recursive: true })
 process.env.XDG_DATA_HOME = join(root, "data")
