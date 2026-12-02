@@ -100,25 +100,36 @@ git rev-parse HEAD
 
 Install the verified tarball into a persistent, version-specific path (not a temporary worktree). Keep the previous artifact available for rollback. Do not use a moving untested branch or stale cache. Verify version/SHA/checksum before activating.
 
-Install the verified tarball as a local package reference. Do not overwrite unrelated config keys.
+OpenCode loads plugins from a **directory**, not from a tarball path. A `file://` entry pointing at a `.tgz` fails with `configured plugin path must be a directory`. Install the tarball into a package directory that has its dependencies resolved:
+
+```bash
+mkdir -p ~/.local/share/opencode-dcp/install
+cd ~/.local/share/opencode-dcp/install
+[ -f package.json ] || printf '{\n  "name": "dcp-local-install",\n  "private": true\n}\n' > package.json
+npm install --no-audit --no-fund /path/to/tarquinen-opencode-dcp-<version>.tgz
+```
+
+This produces `~/.local/share/opencode-dcp/install/node_modules/@tarquinen/opencode-dcp`. Install it as a local package reference; do not overwrite unrelated config keys.
+
+Note: the CLI form `opencode plugin add <pkg>` requires a registry package and cannot install a local tarball.
 
 ### OpenCode V2 config syntax
 
-In `opencode.jsonc`, add or update the `plugin` entry to point at the local tarball path:
+In `opencode.json`/`opencode.jsonc`, add the installed package **directory** to the `plugins` array (`plugin` is the deprecated alias; use `plugins`):
 
 ```jsonc
 {
-  "plugin": [
-    "file:///absolute/path/to/tarquinen-opencode-dcp-<version>.tgz"
+  "plugins": [
+    "file:///home/<user>/.local/share/opencode-dcp/install/node_modules/@tarquinen/opencode-dcp"
   ]
 }
 ```
 
-If you already have plugins configured, append the file URL to the existing `plugin` array; preserve all other entries and settings.
+If you already have plugins configured, append this `file://` directory URL to the existing array; preserve all other entries and settings.
 
 ### OpenCode V1 config syntax
 
-V1 uses the same `plugin` array in `opencode.json`/`opencode.jsonc` for local plugin packages. Use the same `file:///absolute/path/...tgz` form and preserve existing entries. If your V1 setup uses a different plugin loading mechanism, keep that mechanism and only replace the DCP artifact path/version.
+V1 uses the same `plugin`/`plugins` array in `opencode.json`/`opencode.jsonc` for local plugin locations. Use the same `file:///.../node_modules/@tarquinen/opencode-dcp` directory form and preserve existing entries. If your V1 setup uses a different plugin loading mechanism, keep that mechanism and only replace the DCP artifact path/version.
 
 ### DCP config
 
@@ -150,7 +161,7 @@ Record: artifact path, checksum, source SHA/tag, config path, OpenCode version/m
 If smoke/activation fails, restore from backup immediately.
 
 ```bash
-# Restore config files
+# Restore config files (opencode.json or opencode.jsonc, whichever was backed up)
 cp -a "$BACKUP_DIR"/opencode.json* "$HOME/.config/opencode/" 2>/dev/null || true
 cp -a "$BACKUP_DIR"/dcp.json* "$HOME/.config/opencode/" 2>/dev/null || true
 

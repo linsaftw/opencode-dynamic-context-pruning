@@ -30,15 +30,30 @@ This installs the upstream package and adds it to your global OpenCode config.
 sha256sum -c tarquinen-opencode-dcp-<version>.tgz.sha256
 ```
 
-3. Reference the verified local tarball in your OpenCode config (`opencode.json` / `opencode.jsonc`):
+The command must report `OK`. Do not install if verification fails.
+
+3. Install the verified tarball into a persistent package directory. OpenCode loads plugins from a **directory**, so the tarball must be unpacked into a `node_modules` tree with its dependencies installed:
+
+```bash
+mkdir -p ~/.local/share/opencode-dcp/install
+cd ~/.local/share/opencode-dcp/install
+[ -f package.json ] || printf '{\n  "name": "dcp-local-install",\n  "private": true\n}\n' > package.json
+npm install --no-audit --no-fund ./tarquinen-opencode-dcp-<version>.tgz
+```
+
+4. Point OpenCode at the installed package directory in `opencode.json` / `opencode.jsonc`:
 
 ```jsonc
 {
-    "plugin": ["file:///absolute/path/to/tarquinen-opencode-dcp-<version>.tgz"],
+    "plugins": [
+        "file:///home/<user>/.local/share/opencode-dcp/install/node_modules/@tarquinen/opencode-dcp",
+    ],
 }
 ```
 
-Preserve existing plugin entries and user settings. For full detect/backup/smoke-test/rollback steps, see [docs/engineering/INSTALL.md](docs/engineering/INSTALL.md).
+Use `plugins` (plural); `plugin` is the deprecated alias. The path must be a **directory** — a `file://` path to a `.tgz` is rejected with `configured plugin path must be a directory`. Preserve existing plugin entries and user settings. For full detect/backup/smoke-test/rollback steps, see [docs/engineering/INSTALL.md](docs/engineering/INSTALL.md).
+
+Note: `opencode plugin add <pkg>` requires a registry package and cannot install a local tarball.
 
 ### Local packed artifact
 
@@ -49,7 +64,7 @@ npm test
 npm pack
 ```
 
-Install the generated `.tgz` using the same `file:///...` plugin config and checksum verification.
+Install the generated `.tgz` with the same checksum verification and directory-install steps above.
 
 ## Project Status
 
