@@ -139,7 +139,6 @@ export async function appendProtectedTools(
     const alreadyIncluded = collectConsumedProtectedCallIds(state, consumedBlockIds)
     const protectedOutputs: string[] = []
     const includedCallIds = new Set<string>(alreadyIncluded)
-    const seenOutputs = new Set<string>()
 
     for (const messageId of selection.messageIds) {
         const existingCompressionEntry = state.prune.messages.byMessageId.get(messageId)
@@ -212,8 +211,7 @@ export async function appendProtectedTools(
 
             if (output) {
                 const entry = `\n### ${title}\n${output}`
-                if (!seenOutputs.has(entry) && !summary.includes(entry)) {
-                    seenOutputs.add(entry)
+                if (!summary.includes(entry)) {
                     includedCallIds.add(part.callID)
                     protectedOutputs.push(entry)
                 }
