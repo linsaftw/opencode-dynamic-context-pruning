@@ -13,17 +13,34 @@ function isLlmRequest(url: string, body: any): boolean {
     return true
 }
 
-// Sessions whose request was already transformed by the host hook. The wire
-// fallback only exists for host versions that skip the hook; running both would
-// inject ids/prune twice on the same conversation. Weak so it holds no state.
-const hookHandledStates = new WeakSet<object>()
+// The wire fallback only exists for host versions that skip
+// `experimental.chat.messages.transform` for the main `run` request. Host
+// versions that do fire it mutate the messages before sending, so the wire body
+// already carries DCP markers and must not be transformed a second time.
+// Detection is content-based rather than per-session: some host versions fire
+// the hook for aux agents (title/summary) while skipping it for the real
+// request, so a session-level flag would wrongly suppress the real request.
+const DCP_MARKER_REGEX = /<dcp-message-id[^>]*>|@(?:[1-9]\d*|b[1-9]\d*|blocked)@|<dcp:[a-z_]+[\s>]/i
 
-export function markTransformHandled(state: SessionState): void {
-    hookHandledStates.add(state)
+function bodyHasDcpMarkers(body: any): boolean {
+    const items = Array.isArray(body.input) ? body.input : body.messages
+    if (!Array.isArray(items)) return false
+    for (const item of items) {
+        if (!item || typeof item !== "object") continue
+        // The system/developer prompt legitimately documents DCP marker syntax,
+        // so only conversation turns prove the host already annotated this body.
+        if (item.role === "system" || item.role === "developer") continue
+        if (typeof item.content === "string" && DCP_MARKER_REGEX.test(item.content)) return true
+        if (!Array.isArray(item.content)) continue
+        for (const part of item.content) {
+            if (typeof part?.text === "string" && DCP_MARKER_REGEX.test(part.text)) return true
+        }
+    }
+    return false
 }
 
-export function isWireTransformNeeded(state: SessionState): boolean {
-    return !hookHandledStates.has(state)
+export function isWireTransformNeeded(_state: SessionState, body?: any): boolean {
+    return !body || !bodyHasDcpMarkers(body)
 }
 
 function injectIdsIntoResponsesInput(
@@ -195,7 +212,7 @@ export function installV1WireTransform(getState: StateGetter): void {
                 }
                 if (body && isLlmRequest(url, body)) {
                     const state = getState()
-                    if (isWireTransformNeeded(state)) {
+                    if (isWireTransformNeeded(state, body)) {
                         if (Array.isArray(body.input)) {
                             injectIdsIntoResponsesInput(body.input, state.idFormat, state)
                             applyCompressionToResponsesInput(body.input, state)

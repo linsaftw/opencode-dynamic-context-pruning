@@ -2,7 +2,7 @@ import assert from "node:assert/strict"
 import test from "node:test"
 import type { SessionState, CompressionBlock } from "../lib/state"
 import { createSessionState } from "../lib/state"
-import { installV1WireTransform, isWireTransformNeeded, markTransformHandled } from "../lib/v1-wire"
+import { installV1WireTransform, isWireTransformNeeded } from "../lib/v1-wire"
 
 function block(overrides: Partial<CompressionBlock>): CompressionBlock {
     return {
@@ -122,14 +122,36 @@ test("wire transform prunes a compressed block range and inserts its summary", a
     assert.equal(parsed.input[0].role, "developer")
 })
 
-test("hook-handled sessions are skipped by the wire fallback", async () => {
+test("bodies the host hook already annotated are left alone", async () => {
     const state = useState()
-    markTransformHandled(state)
-    assert.equal(isWireTransformNeeded(state), false)
-    const init = post({ model: "gpt", input: [{ role: "user", content: "hi" }] })
+    const annotated = {
+        model: "gpt",
+        input: [
+            {
+                role: "user",
+                content: [
+                    { type: "input_text", text: "<dcp-message-id>m0001</dcp-message-id>\nhi" },
+                ],
+            },
+        ],
+    }
+    assert.equal(isWireTransformNeeded(state, annotated), false)
+    const init = post(annotated)
     const raw = init.body
     await fetch("https://api.example.com/v1/responses", init)
-    assert.equal(calls[0]!.init.body, raw)
+    assert.equal(calls[0]!.init.body, raw, "already-annotated body is not rewritten")
+})
+
+test("an aux-agent hook run does not suppress the real request", async () => {
+    // Host versions fire the transform hook for the title/summary agent but
+    // skip it for the main request, whose body carries no DCP markers.
+    const state = useState()
+    const aux = { model: "gpt", input: [{ role: "user", content: "title me" }] }
+    assert.equal(isWireTransformNeeded(state, aux), true)
+    const real = post({ model: "gpt", input: [{ role: "user", content: "OLD_A" }] })
+    await fetch("https://api.example.com/v1/responses", real)
+    const parsed = JSON.parse(calls[0]!.init.body)
+    assert.match(JSON.stringify(parsed.input), /dcp-message-id/, "ids injected on the real request")
 })
 
 test("wire transform installs only one fetch wrapper", () => {
@@ -139,14 +161,12 @@ test("wire transform installs only one fetch wrapper", () => {
 })
 
 test("dispose restores the original fetch and allows a clean reinstall", async () => {
-    const { installV1WireTransform, uninstallV1WireTransform, markTransformHandled } =
-        await import("../lib/v1-wire")
+    const { installV1WireTransform, uninstallV1WireTransform } = await import("../lib/v1-wire")
     const { createSessionState } = await import("../lib/state/state")
 
     uninstallV1WireTransform()
     const baseline = globalThis.fetch
     const state = createSessionState()
-    markTransformHandled(state)
 
     installV1WireTransform(() => state)
     const wrapped = globalThis.fetch
@@ -160,4 +180,21 @@ test("dispose restores the original fetch and allows a clean reinstall", async (
     assert.notEqual(globalThis.fetch, baseline, "reinstall wraps fetch again")
     uninstallV1WireTransform()
     assert.equal(globalThis.fetch, baseline)
+})
+
+test("marker syntax documented in the system prompt does not disable the fallback", async () => {
+    const { installV1WireTransform: install } = await import("../lib/v1-wire")
+    const state = useState()
+    install(() => holder.state)
+    const body = {
+        model: "gpt",
+        input: [
+            { role: "developer", content: "Use <dcp-message-id> refs like @1@ when compressing." },
+            { role: "user", content: [{ type: "input_text", text: "OLD_A" }] },
+        ],
+    }
+    assert.equal(isWireTransformNeeded(state, body), true)
+    await fetch("https://api.example.com/v1/responses", post(body))
+    const parsed = JSON.parse(calls[0]!.init.body)
+    assert.match(parsed.input[1].content[0].text, /dcp-message-id/, "ids injected into the turn")
 })
