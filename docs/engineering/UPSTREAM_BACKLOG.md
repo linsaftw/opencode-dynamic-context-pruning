@@ -9,28 +9,28 @@ Inventory frozen: 2026-10-30 (from execution start). Upstream: Tarquinen/opencod
 | #692 | [Bug]: DCP prunes OpenCode's synthetic "NO LONGER in Plan mode" message, leaving stale Plan-mode instructions |  | mikfilldev | 0 | TBD | TBD | TBD | open | | | |
 | #690 | [Feature]: Let the agent read or question a compressed block without decompressing it |  | jflowers | 0 | TBD | TBD | TBD | open | | | |
 | #689 | Is the Plugin Development Dead ? |  | Rahulsharma0810 | 1 | TBD | TBD | TBD | open | | | |
-| #688 | opencode 2.3.0: CLI-side reconciliation fails with 'RPC is unavailable: dcp' (setup calls ctx.rpc.register in hosts without RPC) |  | mouhammad-raddad | 1 | TBD | TBD | TBD | open | | | |
-| #687 | [Bug]: Anchored nudge / message-ID text is inserted between a `reasoning` part and its `tool-call`, breaking OpenAI Responses sessions ("function_call was provided without its required 'reasoning' item") | bug | mysterfr | 0 | TBD | TBD | TBD | open | | | |
+| #688 | opencode 2.3.0: CLI-side reconciliation fails with 'RPC is unavailable: dcp' (setup calls ctx.rpc.register in hosts without RPC) |  | mouhammad-raddad | 1 | bug,host | P1 | orchestrator | partial | a722509 |  | V2 RPC guarded |
+| #687 | [Bug]: Anchored nudge / message-ID text is inserted between a `reasoning` part and its `tool-call`, breaking OpenAI Responses sessions ("function_call was provided without its required 'reasoning' item") | bug | mysterfr | 0 | bug,provider | P0 | orchestrator | partial | a722509 |  | no synthetic text before tool-call in inject/restore |
 | #685 | [Bug]: `/btw` side questions bypass pruning — `session.generate` is never pruned, so they fail at the provider limit |  | Ariche2 | 0 | TBD | TBD | TBD | open | | | |
 | #676 | bug: Prompt text overlaying input field |  | 3dyuval | 0 | TBD | TBD | TBD | open | | | |
-| #672 | [Bug]: Protected task/subagent outputs re-appended verbatim on every recompression — duplicate notifications and net-negative context growth |  | diogoideguchi | 0 | TBD | TBD | TBD | open | | | |
+| #672 | [Bug]: Protected task/subagent outputs re-appended verbatim on every recompression — duplicate notifications and net-negative context growth |  | diogoideguchi | 0 | bug,compress | P1 | compress-worker | open |  |  | assigned to compress workstream |
 | #667 | [Bug]: orged user/system reminder referencing opencode.md (plugin 3.1.14 + opencode 1.19.1) | bug | tannin-dragon | 0 | TBD | TBD | TBD | open | | | |
-| #666 | TUI renders internal <dcp-system-reminder> nudges and message-ID markers in user-visible chat (OpenCode 2.1.4, DCP 3.2.0) |  | lutfykumar | 6 | TBD | TBD | TBD | open | | | |
-| #664 | V2 server plugin never displays compression notifications - report() is a debug-log no-op |  | skyforrun | 0 | TBD | TBD | TBD | open | | | |
+| #666 | TUI renders internal <dcp-system-reminder> nudges and message-ID markers in user-visible chat (OpenCode 2.1.4, DCP 3.2.0) |  | lutfykumar | 6 | bug,metadata | P0 | orchestrator | partial | a722509,e9d963a |  | nudge moved to system prompt; strip hardening |
+| #664 | V2 server plugin never displays compression notifications - report() is a debug-log no-op |  | skyforrun | 0 | bug,ux | P1 | host-worker | open |  |  | assigned to host workstream |
 | #662 | [Bug]: Nudge reminders are persisted into assistant message text, rendering system-reminder blobs in the chat transcript |  | codemonstur | 1 | TBD | TBD | TBD | open | | | |
 | #659 | Token counting can block OpenCode's event loop for minutes on long single-character runs |  | kernel-oops | 2 | TBD | TBD | TBD | open | | | |
 | #658 | [Bug]: Percent context thresholds evaluate against a stale cached limit (200000) instead of the merged registry limit (1000000) |  | cristoslc | 0 | TBD | TBD | TBD | open | | | |
 | #654 | [Bug]: compress tool throws "Attempted to assign to readonly property" on OpenCode V2 (in-place mutation of readonly host message objects) |  | 3573b4n | 1 | TBD | TBD | TBD | open | | | |
-| #650 | [Bug] V1 entrypoint writes one session's compression blocks into another session's state file when sessions are concurrently active |  | gmnstr | 2 | TBD | TBD | TBD | open | | | |
-| #642 | [Bug]: Stray message number like @12@ shows up at the end of replies on OpenCode V2 |  | iamhenry | 2 | TBD | TBD | TBD | open | | | |
+| #650 | [Bug] V1 entrypoint writes one session's compression blocks into another session's state file when sessions are concurrently active |  | gmnstr | 2 | bug,state | P1 | state-worker | open |  |  | assigned to state workstream |
+| #642 | [Bug]: Stray message number like @12@ shows up at the end of replies on OpenCode V2 |  | iamhenry | 2 | bug,metadata | P0 | orchestrator | partial | e9d963a |  | strip compact tags always |
 | #640 | [v2] createSystemPromptHandler pushes a bare string into output.system, which violates the v2 SystemPart schema — latent now, silently corrupting when reached |  | famewolf | 0 | TBD | TBD | TBD | open | | | |
-| #632 | [Bug]: GPT models copy compact @N@ reference tags into their replies on OpenCode v2 |  | kernel-oops | 6 | TBD | TBD | TBD | open | | | |
+| #632 | [Bug]: GPT models copy compact @N@ reference tags into their replies on OpenCode v2 |  | kernel-oops | 6 | bug,metadata | P0 | orchestrator | partial | a722509,e9d963a |  | nudge moved to system prompt; strip hardening; V2 json sanitizer |
 | #631 | Getting DCP working on OpenCode 2.0.16 — verified setup + two config-handling issues |  | famewolf | 0 | TBD | TBD | TBD | open | | | |
 | #615 | [Bug]: Tool call IDs are not globally unique across messages | bug | Crazyphil | 0 | TBD | TBD | TBD | open | | | |
 | #614 | [Bug] injectMessageIds can double-inject dcp-message-id tags into mid-conversation messages, permanently breaking prompt prefix cache |  | xiaoqiong0v0 | 0 | TBD | TBD | TBD | open | | | |
 | #611 | Consider Manual mode as the default to prevent destructive autonomous compression |  | 1kUnD0G | 0 | TBD | TBD | TBD | open | | | |
 | #609 | /dcp-compress slash command not registered on recent OpenCode versions (command snapshot timing) |  | 1kUnD0G | 0 | TBD | TBD | TBD | open | | | |
-| #608 | [Bug]: Nudge text and message ID tags render visibly in UI at end of assistant messages |  | brdcastro | 6 | TBD | TBD | TBD | open | | | |
+| #608 | [Bug]: Nudge text and message ID tags render visibly in UI at end of assistant messages |  | brdcastro | 6 | bug,metadata | P0 | orchestrator | partial | a722509,e9d963a |  | nudge moved to system prompt; clone V1 transform |
 | #595 | [Bug]: Resuming a subagent via task_id silently rewrites all previous task results with the latest reply | bug | jensenojs | 1 | TBD | TBD | TBD | open | | | |
 | #591 | [Feature]: Make the DCP panel usable with the keyboard |  | cairodavila | 0 | TBD | TBD | TBD | open | | | |
 | #588 | [Bug]: The command /dcp is not registered, eventhough it is referenced for (re-)enabling auto compression mode | bug | asyncEleven | 0 | TBD | TBD | TBD | open | | | |
