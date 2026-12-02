@@ -159,6 +159,20 @@ function applyCompressionToResponsesInput(input: any[], state: SessionState): vo
 }
 
 const WIRE_FLAG = Symbol.for("dcp.v1.wire")
+const WIRE_DISPOSE = Symbol.for("dcp.v1.wire.dispose")
+const WIRE_WRAPPER = Symbol.for("dcp.v1.wire.wrapper")
+
+/**
+ * Restore the previous global fetch and clear the install guard. Called from
+ * the plugin's dispose hook so a reload or disable does not leave a stale
+ * wrapper reading a dead state closure.
+ */
+export function uninstallV1WireTransform(): void {
+    const restore = (globalThis as any)[WIRE_DISPOSE] as (() => void) | undefined
+    if (!restore) return
+    restore()
+}
+
 export function installV1WireTransform(getState: StateGetter): void {
     if ((globalThis as any)[WIRE_FLAG]) return
     ;(globalThis as any)[WIRE_FLAG] = true
@@ -195,4 +209,13 @@ export function installV1WireTransform(getState: StateGetter): void {
         } catch {}
         return orig(input, init)
     }
+    ;(globalThis as any)[WIRE_DISPOSE] = () => {
+        if (globalThis.fetch === (globalThis as any)[WIRE_WRAPPER]) {
+            globalThis.fetch = orig
+        }
+        delete (globalThis as any)[WIRE_FLAG]
+        delete (globalThis as any)[WIRE_DISPOSE]
+        delete (globalThis as any)[WIRE_WRAPPER]
+    }
+    ;(globalThis as any)[WIRE_WRAPPER] = globalThis.fetch
 }

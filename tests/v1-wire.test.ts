@@ -137,3 +137,27 @@ test("wire transform installs only one fetch wrapper", () => {
     installV1WireTransform(() => createSessionState())
     assert.equal(globalThis.fetch, before)
 })
+
+test("dispose restores the original fetch and allows a clean reinstall", async () => {
+    const { installV1WireTransform, uninstallV1WireTransform, markTransformHandled } =
+        await import("../lib/v1-wire")
+    const { createSessionState } = await import("../lib/state/state")
+
+    uninstallV1WireTransform()
+    const baseline = globalThis.fetch
+    const state = createSessionState()
+    markTransformHandled(state)
+
+    installV1WireTransform(() => state)
+    const wrapped = globalThis.fetch
+    assert.notEqual(wrapped, baseline, "fetch is wrapped after install")
+
+    uninstallV1WireTransform()
+    assert.equal(globalThis.fetch, baseline, "original fetch restored on dispose")
+
+    // A second install after dispose must wrap again, not no-op.
+    installV1WireTransform(() => state)
+    assert.notEqual(globalThis.fetch, baseline, "reinstall wraps fetch again")
+    uninstallV1WireTransform()
+    assert.equal(globalThis.fetch, baseline)
+})

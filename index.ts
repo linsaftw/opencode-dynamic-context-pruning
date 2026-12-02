@@ -21,7 +21,7 @@ import { registerV1Commands } from "./lib/commands/register"
 import { configureClientAuth, isSecureMode } from "./lib/auth"
 import { startAutoUpdate } from "./lib/update"
 import { setup } from "./lib/v2"
-import { installV1WireTransform } from "./lib/v1-wire"
+import { installV1WireTransform, uninstallV1WireTransform } from "./lib/v1-wire"
 
 const server: Plugin = (async (ctx) => {
     const config = getConfig(ctx)
@@ -158,6 +158,9 @@ const server: Plugin = (async (ctx) => {
                     agent?.permission,
                 ]),
             )
+        },
+        dispose: async () => {
+            uninstallV1WireTransform()
         },
     }
 }) satisfies Plugin
