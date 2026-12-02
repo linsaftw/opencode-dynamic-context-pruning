@@ -50,7 +50,7 @@ The exact reference list submitted upstream is in the PR body (`Refs:` trailers 
 
 ## Evidence
 
-- Source SHA: `5353ab9` integration tree; upstream contribution commit `ffccf4c` on `dcp/upstream-pr`
+- Source SHA: `5353ab9` integration tree; upstream contribution commit `e5456f9` on `dcp/upstream-pr`
 - Branch: `dcp/upstream-pr` (fork-only release workflow, install docs, version bump and dependency overrides excluded)
 - Targeted checks executed on the upstream-facing branch:
     - `npx tsc --noEmit` — exit 0
