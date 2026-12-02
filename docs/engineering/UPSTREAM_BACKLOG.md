@@ -13,15 +13,15 @@ Inventory frozen: 2026-10-30 (from execution start). Upstream: Tarquinen/opencod
 | #687 | [Bug]: Anchored nudge / message-ID text is inserted between a `reasoning` part and its `tool-call`, breaking OpenAI Responses sessions ("function_call was provided without its required 'reasoning' item") | bug | mysterfr | 0 | bug,provider | P0 | orchestrator | partial | a722509 |  | no synthetic text before tool-call in inject/restore |
 | #685 | [Bug]: `/btw` side questions bypass pruning — `session.generate` is never pruned, so they fail at the provider limit |  | Ariche2 | 0 | TBD | TBD | TBD | open | | | |
 | #676 | bug: Prompt text overlaying input field |  | 3dyuval | 0 | TBD | TBD | TBD | open | | | |
-| #672 | [Bug]: Protected task/subagent outputs re-appended verbatim on every recompression — duplicate notifications and net-negative context growth |  | diogoideguchi | 0 | bug,compress | P1 | compress-worker | open |  |  | assigned to compress workstream |
+| #672 | [Bug]: Protected task/subagent outputs re-appended verbatim on every recompression — duplicate notifications and net-negative context growth |  | diogoideguchi | 0 | bug,compress | P1 | compress-worker | integrated | 2655cbb |  | protected tool lineage dedupe across recompression |
 | #667 | [Bug]: orged user/system reminder referencing opencode.md (plugin 3.1.14 + opencode 1.19.1) | bug | tannin-dragon | 0 | TBD | TBD | TBD | open | | | |
 | #666 | TUI renders internal <dcp-system-reminder> nudges and message-ID markers in user-visible chat (OpenCode 2.1.4, DCP 3.2.0) |  | lutfykumar | 6 | bug,metadata | P0 | orchestrator | partial | a722509,e9d963a |  | nudge moved to system prompt; strip hardening |
 | #664 | V2 server plugin never displays compression notifications - report() is a debug-log no-op |  | skyforrun | 0 | bug,ux | P1 | host-worker | open |  |  | assigned to host workstream |
 | #662 | [Bug]: Nudge reminders are persisted into assistant message text, rendering system-reminder blobs in the chat transcript |  | codemonstur | 1 | TBD | TBD | TBD | open | | | |
-| #659 | Token counting can block OpenCode's event loop for minutes on long single-character runs |  | kernel-oops | 2 | TBD | TBD | TBD | open | | | |
+| #659 | Token counting can block OpenCode's event loop for minutes on long single-character runs |  | kernel-oops | 2 | perf,token | P1 | state-worker | integrated | 6c2f2dd |  | tokenizer bounds/fallback |
 | #658 | [Bug]: Percent context thresholds evaluate against a stale cached limit (200000) instead of the merged registry limit (1000000) |  | cristoslc | 0 | TBD | TBD | TBD | open | | | |
 | #654 | [Bug]: compress tool throws "Attempted to assign to readonly property" on OpenCode V2 (in-place mutation of readonly host message objects) |  | 3573b4n | 1 | TBD | TBD | TBD | open | | | |
-| #650 | [Bug] V1 entrypoint writes one session's compression blocks into another session's state file when sessions are concurrently active |  | gmnstr | 2 | bug,state | P1 | state-worker | open |  |  | assigned to state workstream |
+| #650 | [Bug] V1 entrypoint writes one session's compression blocks into another session's state file when sessions are concurrently active |  | gmnstr | 2 | bug,state | P0 | orchestrator+state-worker | partial | 6c2f2dd,562fe41 |  | init lock + V1 getState wiring; compress tool proxy still limited |
 | #642 | [Bug]: Stray message number like @12@ shows up at the end of replies on OpenCode V2 |  | iamhenry | 2 | bug,metadata | P0 | orchestrator | partial | e9d963a |  | strip compact tags always |
 | #640 | [v2] createSystemPromptHandler pushes a bare string into output.system, which violates the v2 SystemPart schema — latent now, silently corrupting when reached |  | famewolf | 0 | TBD | TBD | TBD | open | | | |
 | #632 | [Bug]: GPT models copy compact @N@ reference tags into their replies on OpenCode v2 |  | kernel-oops | 6 | bug,metadata | P0 | orchestrator | partial | a722509,e9d963a |  | nudge moved to system prompt; strip hardening; V2 json sanitizer |
@@ -70,31 +70,31 @@ Inventory frozen: 2026-10-30 (from execution start). Upstream: Tarquinen/opencod
 |---|---|---|---|---:|---:|---:|---|---|---|---|---|---|---|
 | #698 | fix(compress): deduplicate protected tool outputs across recompression |  | s1reyash | None | None | None | TBD | TBD | TBD | open | | | |
 | #697 | fix(messages): append injected text after tool parts to preserve reasoning pairing |  | s1reyash | None | None | None | TBD | TBD | TBD | open | | | |
-| #696 | fix(prune): preserve OpenCode Plan-mode transition messages |  | s1reyash | None | None | None | TBD | TBD | TBD | open | | | |
-| #695 | fix(v2): prune messages on session.generate hook without injecting prompts |  | s1reyash | None | None | None | TBD | TBD | TBD | open | | | |
-| #694 | fix(v1): register /dcp command in opencode config hook |  | s1reyash | None | None | None | TBD | TBD | TBD | open | | | |
+| #696 | fix(prune): preserve OpenCode Plan-mode transition messages |  | s1reyash | None | bug,prune | P2 | compress-worker | integrated | 2655cbb |  | preserve plan-mode transition messages | | |
+| #695 | fix(v2): prune messages on session.generate hook without injecting prompts |  | s1reyash | None | feat,v2 | P2 | orchestrator | ported | 5ffa49a |  | generate hook guard no prompt injection | | |
+| #694 | fix(v1): register /dcp command in opencode config hook |  | s1reyash | None | bug,commands | P1 | orchestrator | ported | 5eb678e |  | port PR#694 registerV1Commands | | |
 | #693 | fix(state): preserve compression state across native compaction (compress-only guard) |  | Jj202307 | None | None | None | TBD | TBD | TBD | open | | | |
 | #691 | feat: add read_original and investigate tools for compressed blocks |  | jflowers | None | None | None | TBD | TBD | TBD | open | | | |
-| #671 | fix(config): default context limits to a share of the model window |  | Jonakss | None | None | None | TBD | TBD | TBD | open | | | |
-| #670 | fix: resolve the model context limit before injecting nudges on a fresh process |  | plfavreau | None | None | None | TBD | TBD | TBD | open | | | |
+| #671 | fix(config): default context limits to a share of the model window |  | Jonakss | None | fix,config | P2 | host-worker | integrated | cad5757 |  | percentage context limits | | |
+| #670 | fix: resolve the model context limit before injecting nudges on a fresh process |  | plfavreau | None | fix,config | P2 | orchestrator | ported | 5ffa49a |  | fresh-process context limit lookup | | |
 | #669 | fix(v2): avoid blocking TUI setup on RPC and prevent inotify watcher loop |  | thehaven | None | None | None | TBD | TBD | TBD | open | | | |
-| #663 | perf: reuse one tokenizer and bound the cost of counting huge inputs |  | aiev | None | None | None | TBD | TBD | TBD | open | | | |
+| #663 | perf: reuse one tokenizer and bound the cost of counting huge inputs |  | aiev | None | perf,token | P1 | state-worker | integrated | 6c2f2dd |  | reuse tokenizer/bound cost | | |
 | #660 | Count tokens in a killable child process so a slow encode cannot block OpenCode |  | kernel-oops | None | None | None | TBD | TBD | TBD | open | | | |
-| #651 | build: bump @opencode/plugin, move OpenTUI and solid-js to peer dependencies |  | amnesiaof | None | None | None | TBD | TBD | TBD | open | | | |
+| #651 | build: bump @opencode/plugin, move OpenTUI and solid-js to peer dependencies |  | amnesiaof | None | build,deps | P2 | host-worker | partial | cad5757 |  | OpenTUI/solid-js peer deps; @opencode/plugin bump pending review | | |
 | #649 | refactor: collapse duplicated prune, inject, state hydration and nudge helpers |  | amnesiaof | None | None | None | TBD | TBD | TBD | open | | | |
-| #648 | chore(scripts): remove unreferenced Python analysis CLIs |  | amnesiaof | None | None | None | TBD | TBD | TBD | open | | | |
+| #648 | chore(scripts): remove unreferenced Python analysis CLIs |  | amnesiaof | None | chore,maint | P3 | host-worker | integrated | cad5757 |  | removed unreferenced python CLIs | | |
 | #647 | fix: preserve tool results when call IDs are reused | Y | March-7 | None | None | None | TBD | TBD | TBD | open | | | |
-| #639 | fix: reuse one tokenizer instead of building one per countTokens call |  | kernel-oops | None | None | None | TBD | TBD | TBD | open | | | |
-| #628 | fix: register /dcp-compress in the OpenCode v2 slash palette |  | ScoFan-official | None | None | None | TBD | TBD | TBD | open | | | |
+| #639 | fix: reuse one tokenizer instead of building one per countTokens call |  | kernel-oops | None | perf,token | P1 | state-worker | integrated | 6c2f2dd |  | reuse tokenizer | | |
+| #628 | fix: register /dcp-compress in the OpenCode v2 slash palette |  | ScoFan-official | None | feat,ux | P2 | orchestrator | ported | 5eb678e |  | port PR#628 v2 slash palette | | |
 | #627 | Opencode v2 compatibility improvements |  | sasa-tomic | None | None | None | TBD | TBD | TBD | open | | | |
 | #621 | feat: reclaimable cost map, in-place recondense, and long-session freeze fix |  | Ther-zh | None | None | None | TBD | TBD | TBD | open | | | |
-| #616 | fix: coerce mis-wrapped compress content args and teach format on rejection |  | kido5217 | None | None | None | TBD | TBD | TBD | open | | | |
-| #597 | fix: preserve per-round subagent task results on resume |  | LHMQ878 | None | None | None | TBD | TBD | TBD | open | | | |
+| #616 | fix: coerce mis-wrapped compress content args and teach format on rejection |  | kido5217 | None | bug,compress | P2 | compress-worker | integrated | 2655cbb |  | coerce mis-wrapped content args | | |
+| #597 | fix: preserve per-round subagent task results on resume |  | LHMQ878 | None | bug,subagent | P1 | compress-worker | integrated | 2655cbb |  | seed task results from stored output on resume | | |
 | #594 | Optional learning pass prior to compression |  | Malkovsky | None | None | None | TBD | TBD | TBD | open | | | |
 | #589 | fix: reconstruct compression state after fork and compaction |  | omri1100 | None | None | None | TBD | TBD | TBD | open | | | |
-| #582 | fix: account for current context growth in token usage |  | bittylicious | None | None | None | TBD | TBD | TBD | open | | | |
+| #582 | fix: account for current context growth in token usage |  | bittylicious | None | bug,token | P1 | state-worker | integrated | 6c2f2dd |  | account for context growth | | |
 | #569 | fix: move assignMessageRefs after prune to prevent orphan alias leak |  | zhexulong | None | None | None | TBD | TBD | TBD | open | | | |
-| #564 | fix: stale stats and incorrect token breakdown after Compaction |  | licat2023 | None | None | None | TBD | TBD | TBD | open | | | |
+| #564 | fix: stale stats and incorrect token breakdown after Compaction |  | licat2023 | None | bug,state | P1 | state-worker | partial | 6c2f2dd |  | compaction counter reset; full stale-stats needs more | | |
 | #559 | feat: delete session state file when session is deleted |  | tomasWade | None | None | None | TBD | TBD | TBD | open | | | |
 | #530 | fix: preserve DCP state across compaction, protect reasoning signatures, resolve ignored boundary refs |  | tracycam | None | None | None | TBD | TBD | TBD | open | | | |
 | #525 | feat: delegate compression | Y | loss-and-quick | None | None | None | TBD | TBD | TBD | open | | | |
