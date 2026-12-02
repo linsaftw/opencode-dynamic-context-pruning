@@ -17,6 +17,7 @@ concurrency:
 jobs:
     npm:
         name: Publish to npm
+        if: github.repository == 'Tarquinen/opencode-dynamic-context-pruning'
         runs-on: ubuntu-latest
 
         steps:

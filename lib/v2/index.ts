@@ -361,29 +361,35 @@ export async function setup(ctx: Plugin.Context) {
                     },
                 })
         })
-    await ctx.rpc.register(rpc, {
-        status: async () => ({ enabled: config.commands.enabled }),
-        snapshot: ({ sessionID }) =>
-            serial(sessionID, async () => {
-                const { state, messages } = await load(sessionID)
-                syncCompressionBlocks(state, logger, messages)
-                return {
-                    manualMode: !!state.manualMode,
-                    canCompress:
-                        state.compressPermission !== "deny" &&
-                        (!state.isSubAgent || config.experimental.allowSubAgents),
-                    context: analyzeContextTokens(state, messages),
-                    stats: await buildStatsReport(state, logger),
-                }
-            }),
-        manual: ({ sessionID, enabled }) =>
-            serial(sessionID, async () => {
-                const { state } = await load(sessionID)
-                state.manualMode = enabled ? "active" : false
-                await saveSessionState(state, logger)
-                return {}
-            }),
-    })
+    try {
+        await ctx.rpc.register(rpc, {
+            status: async () => ({ enabled: config.commands.enabled }),
+            snapshot: ({ sessionID }) =>
+                serial(sessionID, async () => {
+                    const { state, messages } = await load(sessionID)
+                    syncCompressionBlocks(state, logger, messages)
+                    return {
+                        manualMode: !!state.manualMode,
+                        canCompress:
+                            state.compressPermission !== "deny" &&
+                            (!state.isSubAgent || config.experimental.allowSubAgents),
+                        context: analyzeContextTokens(state, messages),
+                        stats: await buildStatsReport(state, logger),
+                    }
+                }),
+            manual: ({ sessionID, enabled }) =>
+                serial(sessionID, async () => {
+                    const { state } = await load(sessionID)
+                    state.manualMode = enabled ? "active" : false
+                    await saveSessionState(state, logger)
+                    return {}
+                }),
+        })
+    } catch (error) {
+        logger.warn("DCP RPC registration unavailable; continuing without RPC", {
+            error: error instanceof Error ? error.message : String(error),
+        })
+    }
     logger.info("DCP V2 initialized")
     return () => {
         sessions.clear()

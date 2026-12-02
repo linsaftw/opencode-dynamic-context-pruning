@@ -85,17 +85,21 @@ export function createSystemPromptHandler(
                 : config.compress.permission
 
         if (effectivePermission === "deny") {
+            state.systemPromptNudge = null
             return
         }
 
         prompts.reload()
         const runtimePrompts = prompts.getRuntimePrompts()
-        const newPrompt = renderSystemPrompt(
+        let newPrompt = renderSystemPrompt(
             runtimePrompts,
             buildProtectedToolsExtension(config.compress.protectedTools),
             !!state.manualMode,
             state.isSubAgent && config.experimental.allowSubAgents,
         )
+        if (state.systemPromptNudge) {
+            newPrompt += "\n\n" + state.systemPromptNudge
+        }
         if (output.system.length > 0) {
             output.system[output.system.length - 1] += "\n\n" + newPrompt
         } else {
@@ -114,7 +118,20 @@ export function createChatMessageTransformHandler(
 ) {
     return async (input: {}, output: { messages: WithParts[] }) => {
         const receivedMessages = Array.isArray(output.messages) ? output.messages.length : 0
-        const messages = filterMessagesInPlace(output.messages)
+        const messages = filterMessagesInPlace(output.messages).map((message) => ({
+            ...message,
+            info: { ...(message.info as any) },
+            parts: message.parts.map((part: any) => {
+                if (part?.type === "tool") {
+                    return {
+                        ...part,
+                        state: part.state ? { ...part.state } : part.state,
+                    }
+                }
+                return { ...part }
+            }),
+        }))
+        output.messages = messages
         if (messages.length !== receivedMessages) {
             logger.warn("Skipping messages with unexpected shape during chat transform", {
                 received: receivedMessages,

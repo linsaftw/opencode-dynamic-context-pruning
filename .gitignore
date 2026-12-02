@@ -43,6 +43,8 @@ test-update.ts
 
 # Documentation (local development only)
 docs/
+!docs/engineering/
+!docs/engineering/UPSTREAM_BACKLOG.md
 SCHEMA_NOTES.md
 
 repomix-output.xml

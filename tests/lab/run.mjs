@@ -9,6 +9,10 @@ import { run } from "./process.mjs"
 import { commands } from "./api.mjs"
 import { authentication } from "./auth.mjs"
 
+import { existsSync } from "node:fs"
+const pkg = JSON.parse(await readFile(new URL("../../package.json", import.meta.url), "utf8"))
+const artifact = `/artifacts/${pkg.name.replace("@", "").replace("/", "-")}-${pkg.version}.tgz`
+if (!existsSync(artifact)) throw new Error(`Missing artifact: ${artifact}`)
 await run("npm", [
     "install",
     "--prefix",
@@ -16,7 +20,7 @@ await run("npm", [
     "--omit=dev",
     "--ignore-scripts",
     "/artifacts/opencode-request-logger-0.1.0.tgz",
-    "/artifacts/tarquinen-opencode-dcp-3.1.15.tgz",
+    artifact,
 ])
 console.log(JSON.stringify(await authentication()))
 const logger = "/lab/plugins/node_modules/opencode-request-logger"
