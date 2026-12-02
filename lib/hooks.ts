@@ -120,7 +120,11 @@ async function lookupModelContextLimit(
     const { providerId, modelId } = getModelInfo(messages)
     if (!providerId || !modelId) return undefined
     try {
-        const response = await client.config.providers()
+        if (typeof client?.config?.providers !== "function") return undefined
+        const response = await Promise.race([
+            client.config.providers(),
+            new Promise<undefined>((resolve) => setTimeout(() => resolve(undefined), 2000)),
+        ])
         const provider = response?.data?.providers?.find((p: any) => p.id === providerId)
         return provider?.models?.[modelId]?.limit?.context || undefined
     } catch {
@@ -343,10 +347,7 @@ export function createTextCompleteHandler() {
     }
 }
 
-export function createEventHandler(
-    getState: (sessionId?: string) => SessionState,
-    logger: Logger,
-) {
+export function createEventHandler(getState: (sessionId?: string) => SessionState, logger: Logger) {
     return async (input: { event: any }) => {
         const eventTime =
             typeof input.event?.time === "number" && Number.isFinite(input.event.time)
@@ -365,9 +366,7 @@ export function createEventHandler(
             return
         }
 
-        const state = getState(
-            typeof part.sessionID === "string" ? part.sessionID : undefined,
-        )
+        const state = getState(typeof part.sessionID === "string" ? part.sessionID : undefined)
 
         if (part.state.status === "pending") {
             if (typeof part.callID !== "string" || typeof part.messageID !== "string") {
