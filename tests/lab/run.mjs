@@ -76,7 +76,7 @@ try {
                           },
                       }
                     : {
-                          plugin: [dcp, logger],
+                          plugin: [logger, dcp],
                           autoupdate: false,
                           model: "lab/gpt-5.4",
                           small_model: "lab/gpt-5.4",
@@ -100,7 +100,9 @@ try {
                 for (const entry of readdirSync("/opt/v1/node_modules")) {
                     const target = join(nm, entry)
                     if (existsSync(target)) continue
-                    try { symlinkSync(join("/opt/v1/node_modules", entry), target) } catch {}
+                    try {
+                        symlinkSync(join("/opt/v1/node_modules", entry), target)
+                    } catch {}
                 }
             }
             await writeFile(

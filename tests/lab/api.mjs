@@ -114,7 +114,10 @@ export async function commands(cli, options, sessionID) {
             else {
                 assert.equal(calls.length, 1)
                 assert.equal(calls[0].state.status, "error")
-                assert.match(JSON.stringify(calls[0].state.error), /not supported|requires OpenCode 2\.0\.29/)
+                assert.match(
+                    JSON.stringify(calls[0].state.error),
+                    /not supported|requires OpenCode 2\.0\.29/,
+                )
             }
         }
         const ids = await Promise.all([create("allow"), create("allow")])

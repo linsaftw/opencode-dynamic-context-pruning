@@ -112,15 +112,77 @@ export async function createMock(WebSocketServer) {
         if (call) {
             const args = JSON.stringify(call)
             return [
-                { id, object: "chat.completion.chunk", created, model, choices: [{ index: 0, delta: { role: "assistant", tool_calls: [{ index: 0, id: `call_${randomUUID()}`, type: "function", function: { name: "compress", arguments: "" } }] }, finish_reason: null }] },
-                { id, object: "chat.completion.chunk", created, model, choices: [{ index: 0, delta: { tool_calls: [{ index: 0, function: { arguments: args } }] }, finish_reason: null }] },
-                { id, object: "chat.completion.chunk", created, model, choices: [{ index: 0, delta: {}, finish_reason: "tool_calls" }], usage: { prompt_tokens: 100, completion_tokens: 5, total_tokens: 105 } },
+                {
+                    id,
+                    object: "chat.completion.chunk",
+                    created,
+                    model,
+                    choices: [
+                        {
+                            index: 0,
+                            delta: {
+                                role: "assistant",
+                                tool_calls: [
+                                    {
+                                        index: 0,
+                                        id: `call_${randomUUID()}`,
+                                        type: "function",
+                                        function: { name: "compress", arguments: "" },
+                                    },
+                                ],
+                            },
+                            finish_reason: null,
+                        },
+                    ],
+                },
+                {
+                    id,
+                    object: "chat.completion.chunk",
+                    created,
+                    model,
+                    choices: [
+                        {
+                            index: 0,
+                            delta: { tool_calls: [{ index: 0, function: { arguments: args } }] },
+                            finish_reason: null,
+                        },
+                    ],
+                },
+                {
+                    id,
+                    object: "chat.completion.chunk",
+                    created,
+                    model,
+                    choices: [{ index: 0, delta: {}, finish_reason: "tool_calls" }],
+                    usage: { prompt_tokens: 100, completion_tokens: 5, total_tokens: 105 },
+                },
             ]
         }
         return [
-            { id, object: "chat.completion.chunk", created, model, choices: [{ index: 0, delta: { role: "assistant", content: "" }, finish_reason: null }] },
-            { id, object: "chat.completion.chunk", created, model, choices: [{ index: 0, delta: { content: textVal }, finish_reason: null }] },
-            { id, object: "chat.completion.chunk", created, model, choices: [{ index: 0, delta: {}, finish_reason: "stop" }], usage: { prompt_tokens: 100, completion_tokens: 5, total_tokens: 105 } },
+            {
+                id,
+                object: "chat.completion.chunk",
+                created,
+                model,
+                choices: [
+                    { index: 0, delta: { role: "assistant", content: "" }, finish_reason: null },
+                ],
+            },
+            {
+                id,
+                object: "chat.completion.chunk",
+                created,
+                model,
+                choices: [{ index: 0, delta: { content: textVal }, finish_reason: null }],
+            },
+            {
+                id,
+                object: "chat.completion.chunk",
+                created,
+                model,
+                choices: [{ index: 0, delta: {}, finish_reason: "stop" }],
+                usage: { prompt_tokens: 100, completion_tokens: 5, total_tokens: 105 },
+            },
         ]
     }
     function respond(body) {
@@ -129,8 +191,15 @@ export async function createMock(WebSocketServer) {
         const textVal = JSON.stringify(chat ? body.messages : body.input)
         const call = (() => {
             if (textVal.includes("You MUST summarize the conversation above"))
-                return { text: "## Objective\nDCP_NATIVE_SUMMARY: preserve the completed test work." }
-            if (!tool || textVal.includes("LAB_SUMMARY") || textVal.includes("function_call_output") || textVal.includes("tool_call_id"))
+                return {
+                    text: "## Objective\nDCP_NATIVE_SUMMARY: preserve the completed test work.",
+                }
+            if (
+                !tool ||
+                textVal.includes("LAB_SUMMARY") ||
+                textVal.includes("function_call_output") ||
+                textVal.includes("tool_call_id")
+            )
                 return { text: "MOCK_OK" }
             const ref =
                 textVal.match(/@[1-9]\d*@/)?.[0] ??
@@ -154,8 +223,7 @@ export async function createMock(WebSocketServer) {
         const result = respond(body)
         response.writeHead(200, { "content-type": "text/event-stream" })
         if (result.chat) {
-            for (const event of result.events)
-                response.write(`data: ${JSON.stringify(event)}\n\n`)
+            for (const event of result.events) response.write(`data: ${JSON.stringify(event)}\n\n`)
             response.write("data: [DONE]\n\n")
         } else {
             for (const event of result.events)
