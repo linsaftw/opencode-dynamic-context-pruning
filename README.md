@@ -51,7 +51,7 @@ npm install --no-audit --no-fund ./tarquinen-opencode-dcp-<version>.tgz
 }
 ```
 
-Use `plugins` (plural); `plugin` is the deprecated alias. The path must be a **directory** — a `file://` path to a `.tgz` is rejected with `configured plugin path must be a directory`. Preserve existing plugin entries and user settings. For full detect/backup/smoke-test/rollback steps, see [docs/engineering/INSTALL.md](docs/engineering/INSTALL.md).
+Use `plugins` (plural); `plugin` is the deprecated alias. The path must be a **directory** — a `file://` path to a `.tgz` is rejected with `configured plugin path must be a directory`. Preserve existing plugin entries and user settings. For full detect/backup/smoke-test/rollback steps, see [docs/engineering/INSTALL.md](https://github.com/LinsaFTW/opencode-dynamic-context-pruning/blob/master/docs/engineering/INSTALL.md) (docs are not shipped inside the npm tarball).
 
 Note: `opencode plugin add <pkg>` requires a registry package and cannot install a local tarball.
 
@@ -283,18 +283,18 @@ balance depends on your conversation, compression frequency, and provider pricin
 
 ## Fork P0 Fix Summary
 
-The fork addresses the P0 metadata-leak class where DCP reminder/reference markers could leak into model-visible or persisted conversation content. The fix keeps DCP internal references internal to DCP processing, avoids persisting/injecting leaked metadata into canonical/provider-visible content, and preserves compression/pruning behavior. See `docs/engineering/UPSTREAM_BACKLOG.md` and fork commit history for evidence and disposition details.
+The fork addresses the P0 metadata-leak class where DCP reminder/reference markers could leak into model-visible or persisted conversation content. The fix keeps DCP internal references internal to DCP processing, avoids persisting/injecting leaked metadata into canonical/provider-visible content, and preserves compression/pruning behavior. See the fork repository's `docs/engineering/UPSTREAM_BACKLOG.md` and commit history for evidence and disposition details.
 
 ## Compatibility Notes
 
 - Targets OpenCode plugin API V1 and V2 entrypoints shipped in this repository.
 - Fork releases are distributed as verified GitHub Release tarballs/local packed artifacts; upstream npm package identity is not claimed by this fork.
-- Existing DCP/OpenCode user config should be preserved during install/rollback; see [docs/engineering/INSTALL.md](docs/engineering/INSTALL.md).
+- Existing DCP/OpenCode user config should be preserved during install/rollback; see the fork repository's `docs/engineering/INSTALL.md`.
 
 ## Known Limitations
 
 - This fork does not publish to upstream npm.
-- Some upstream issues/PRs remain open or partially integrated; see [docs/engineering/UPSTREAM_BACKLOG.md](docs/engineering/UPSTREAM_BACKLOG.md).
+- Some upstream issues/PRs remain open or partially integrated; see the fork repository's `docs/engineering/UPSTREAM_BACKLOG.md`.
 - Validation claims must be backed by executed checks; no live provider inference is used for fork smoke/install validation.
 
 ## Contributing
