@@ -86,6 +86,7 @@ export function createCompressRangeTool(ctx: ToolContext): ReturnType<typeof too
                 anchorMessageId: string
                 finalSummary: string
                 consumedBlockIds: number[]
+                protectedToolCallIds: string[]
             }> = []
             let totalCompressedMessages = 0
 

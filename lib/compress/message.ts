@@ -77,6 +77,7 @@ export function createCompressMessageTool(ctx: ToolContext): ReturnType<typeof t
             const preparedPlans: Array<{
                 plan: (typeof plans)[number]
                 summaryWithTools: string
+                protectedToolCallIds: string[]
             }> = []
 
             for (const plan of plans) {

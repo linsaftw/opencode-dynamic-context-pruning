@@ -251,7 +251,7 @@ export async function setup(ctx: Plugin.Context) {
                 if (kind !== "generate") {
                     const system = { system: event.system.map((part) => part.text) }
                     await createSystemPromptHandler(
-                        state,
+                        () => state,
                         logger,
                         config,
                         prompts,
@@ -355,7 +355,7 @@ export async function setup(ctx: Plugin.Context) {
                             const output = { parts: [] }
                             await createCommandExecuteHandler(
                                 client,
-                                state,
+                                () => state,
                                 logger,
                                 config,
                                 ctx.location.directory,

@@ -39,6 +39,7 @@ import { compressPermission, syncCompressPermissionState } from "./compress-perm
 import { checkSession, ensureSessionInitialized, saveSessionState, syncToolCache } from "./state"
 import { cacheSystemPromptTokens } from "./ui/utils"
 import { getModelInfo } from "./messages/inject/utils"
+import { getLastUserMessage } from "./messages/query"
 
 const INTERNAL_AGENT_SIGNATURES = [
     "You are a title generator",
