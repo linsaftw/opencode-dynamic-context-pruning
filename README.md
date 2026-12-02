@@ -7,15 +7,49 @@ Automatically reduces token usage in OpenCode by managing conversation context.
 
 ![DCP in action](assets/images/dcp-demo9.png)
 
+## Fork Notice
+
+This repository is a fork of [Tarquinen/opencode-dynamic-context-pruning](https://github.com/Tarquinen/opencode-dynamic-context-pruning), maintained by [LinsaFTW](https://github.com/LinsaFTW/opencode-dynamic-context-pruning). It preserves AGPL-3.0-or-later licensing and upstream attribution. Fork-specific release/install artifacts are provided for verification; upstream package identity remains `@tarquinen/opencode-dcp`.
+
 ## Installation
 
-Install from the OpenCode V2 CLI:
+### Upstream package (OpenCode V2 CLI)
 
 ```bash
 opencode plugin add @tarquinen/opencode-dcp@latest
 ```
 
-This installs the package and adds it to your global OpenCode config.
+This installs the upstream package and adds it to your global OpenCode config.
+
+### Fork release tarball (verified)
+
+1. Download the `.tgz` and `.sha256` assets from a fork [GitHub Release](https://github.com/LinsaFTW/opencode-dynamic-context-pruning/releases).
+2. Verify the checksum:
+
+```bash
+sha256sum -c tarquinen-opencode-dcp-<version>.tgz.sha256
+```
+
+3. Reference the verified local tarball in your OpenCode config (`opencode.json` / `opencode.jsonc`):
+
+```jsonc
+{
+    "plugin": ["file:///absolute/path/to/tarquinen-opencode-dcp-<version>.tgz"],
+}
+```
+
+Preserve existing plugin entries and user settings. For full detect/backup/smoke-test/rollback steps, see [docs/engineering/INSTALL.md](docs/engineering/INSTALL.md).
+
+### Local packed artifact
+
+```bash
+npm ci --legacy-peer-deps
+npm run check:package
+npm test
+npm pack
+```
+
+Install the generated `.tgz` using the same `file:///...` plugin config and checksum verification.
 
 ## Project Status
 
@@ -231,6 +265,22 @@ balance depends on your conversation, compression frequency, and provider pricin
 
 - **Request-based billing** — Some providers charge per request, not tokens.
 - **Uniform token pricing** — Providers that bill cached and uncached tokens at the same rate.
+
+## Fork P0 Fix Summary
+
+The fork addresses the P0 metadata-leak class where DCP reminder/reference markers could leak into model-visible or persisted conversation content. The fix keeps DCP internal references internal to DCP processing, avoids persisting/injecting leaked metadata into canonical/provider-visible content, and preserves compression/pruning behavior. See `docs/engineering/UPSTREAM_BACKLOG.md` and fork commit history for evidence and disposition details.
+
+## Compatibility Notes
+
+- Targets OpenCode plugin API V1 and V2 entrypoints shipped in this repository.
+- Fork releases are distributed as verified GitHub Release tarballs/local packed artifacts; upstream npm package identity is not claimed by this fork.
+- Existing DCP/OpenCode user config should be preserved during install/rollback; see [docs/engineering/INSTALL.md](docs/engineering/INSTALL.md).
+
+## Known Limitations
+
+- This fork does not publish to upstream npm.
+- Some upstream issues/PRs remain open or partially integrated; see [docs/engineering/UPSTREAM_BACKLOG.md](docs/engineering/UPSTREAM_BACKLOG.md).
+- Validation claims must be backed by executed checks; no live provider inference is used for fork smoke/install validation.
 
 ## Contributing
 
