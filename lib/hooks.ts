@@ -43,6 +43,7 @@ import {
     saveSessionState,
     syncToolCache,
 } from "./state"
+import { markTransformHandled } from "./v1-wire"
 import { cacheSystemPromptTokens } from "./ui/utils"
 import { getModelInfo } from "./messages/inject/utils"
 import { getLastUserMessage } from "./messages/query"
@@ -209,6 +210,7 @@ export function createChatMessageTransformHandler(
             compressionPriorities,
         )
         injectMessageIds(state, config, output.messages, compressionPriorities)
+        markTransformHandled(state)
         applyPendingManualTrigger(state, output.messages, logger)
         stripStaleMetadata(output.messages)
 
