@@ -55,6 +55,7 @@ export interface CompressionBlock {
     directToolIds: string[]
     effectiveMessageIds: string[]
     effectiveToolIds: string[]
+    protectedToolCallIds: string[]
     createdAt: number
     deactivatedAt?: number
     deactivatedByBlockId?: number

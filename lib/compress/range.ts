@@ -126,7 +126,7 @@ export function createCompressRangeTool(ctx: ToolContext): ReturnType<typeof too
                     ctx.config.compress.protectTags,
                 )
 
-                const summaryWithTools = await appendProtectedTools(
+                const protectedToolsResult = await appendProtectedTools(
                     ctx.client,
                     ctx.state,
                     ctx.config.experimental.allowSubAgents,
@@ -135,10 +135,11 @@ export function createCompressRangeTool(ctx: ToolContext): ReturnType<typeof too
                     searchContext,
                     ctx.config.compress.protectedTools,
                     ctx.config.protectedFilePatterns,
+                    injected.consumedBlockIds,
                 )
 
                 const completedSummary = appendMissingBlockSummaries(
-                    summaryWithTools,
+                    protectedToolsResult.summary,
                     missingBlockIds,
                     searchContext.summaryByBlockId,
                     injected.consumedBlockIds,
@@ -151,6 +152,7 @@ export function createCompressRangeTool(ctx: ToolContext): ReturnType<typeof too
                     anchorMessageId: plan.anchorMessageId,
                     finalSummary: completedSummary.expandedSummary,
                     consumedBlockIds: completedSummary.consumedBlockIds,
+                    protectedToolCallIds: protectedToolsResult.protectedToolCallIds,
                 })
             }
 
@@ -183,6 +185,7 @@ export function createCompressRangeTool(ctx: ToolContext): ReturnType<typeof too
                     blockId,
                     storedSummary,
                     preparedPlan.consumedBlockIds,
+                    preparedPlan.protectedToolCallIds,
                 )
 
                 totalCompressedMessages += applied.messageIds.length
