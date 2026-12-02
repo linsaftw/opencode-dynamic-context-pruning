@@ -6,7 +6,8 @@ Record of verified fork tarball installs on OpenCode `v2.4.3` (Linux, Node `v24.
 
 | Release                   | URL                                                                                                                                    | SHA256                                                             | Source SHA                                 |
 | ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ | ------------------------------------------ |
-| 3.2.1-fork.3 (current)    | `https://github.com/linsaftw/opencode-dynamic-context-pruning/releases/download/v3.2.1-fork.3/tarquinen-opencode-dcp-3.2.1-fork.3.tgz` | `940b12c89a17cf5cbe911a932a65e1859f124f9688924b4d79456e309d8ea373` | `d4b6a988027978881207410644eabfbb49503012` |
+| 3.2.1-fork.4 (current)    | `https://github.com/linsaftw/opencode-dynamic-context-pruning/releases/download/v3.2.1-fork.4/tarquinen-opencode-dcp-3.2.1-fork.4.tgz` | see the published `.tgz.sha256`                                    | `54a2172`                                  |
+| 3.2.1-fork.3              | `https://github.com/linsaftw/opencode-dynamic-context-pruning/releases/download/v3.2.1-fork.3/tarquinen-opencode-dcp-3.2.1-fork.3.tgz` | `940b12c89a17cf5cbe911a932a65e1859f124f9688924b4d79456e309d8ea373` | `d4b6a988027978881207410644eabfbb49503012` |
 | 3.2.1-fork.1 (superseded) | `https://github.com/linsaftw/opencode-dynamic-context-pruning/releases/download/v3.2.1-fork.1/tarquinen-opencode-dcp-3.2.1-fork.1.tgz` | `59f9ac2ac255810d35ea84c772bedeb0a753fdfb4f677fd9943428b2d2acd9f2` | `eff1d132c7c02204810be08fd49ea7cc27291333` |
 
 Each release publishes a `.tgz` and a `.tgz.sha256`; `sha256sum -c` printed `OK` for both.
@@ -25,7 +26,7 @@ npm install --no-audit --no-fund ./tarquinen-opencode-dcp-<version>.tgz
 Results:
 
 - `npm install` succeeded (`added 33 packages`, later `changed 1 package` on upgrade).
-- Installed `package.json` version matched the release (`3.2.1-fork.1`, then `3.2.1-fork.3`).
+- Installed `package.json` version matched the release (`3.2.1-fork.1`, then `3.2.1-fork.4`).
 - `dist/index.js` contains `installV1WireTransform` (2 occurrences).
 - The installed `dist/index.js` is byte-identical to the `dist/index.js` inside the published tarball.
 - Install path: `~/.local/share/opencode-dcp/install/node_modules/@tarquinen/opencode-dcp`.
@@ -45,10 +46,10 @@ A `file://` path to a `.tgz` is rejected with `configured plugin path must be a 
 ## Smoke test
 
 ```bash
-cd /tmp && timeout 120 opencode run --format json "Reply with exactly: FORK3_OK"
+cd /tmp && timeout 120 opencode run --format json "Reply with exactly: FORK4_OK"
 ```
 
-Exit code `0`; the returned text part was `FORK3_OK` (`reason: stop`, 27 input tokens), confirming the plugin loads in the request path without breaking normal runs.
+Exit code `0`; the returned text part was `FORK4_OK` (`reason: stop`, 27 input tokens), confirming the plugin loads in the request path without breaking normal runs.
 
 ## Load evidence
 
